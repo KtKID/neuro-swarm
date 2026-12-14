@@ -1,7 +1,7 @@
 // The simulation: owns the state and runs one frame in a fixed order. No rendering or DOM here,
 // so the same code runs in the browser and in headless tests (node).
 import { DEFAULTS, cloneCfg } from '../config/index.js';
-import { dist, rnd, pick, gauss, clamp01 } from './util.js';
+import { dist, rnd, pick } from './util.js';
 import { buildTerrain, terrainAt } from './terrain.js';
 import { createFood } from './food.js';
 import { queenStats, moveQueen, stepQueen } from './queen.js';
@@ -10,7 +10,6 @@ import { spawnWasps, stepWasps } from './wasps.js';
 import { spawnBosses, stepBosses, isWarn } from './bosses.js';
 import { average, installMetrics, updateMetrics, emptyAcc, freshInstincts } from './metrics.js';
 import { createCampaign } from './campaign.js';
-import { NO } from './brain.js';
 
 export function createSim(baseCfg = cloneCfg(DEFAULTS)) {
   const S = { baseCfg, cfg: cloneCfg(baseCfg), memory: [] };
@@ -73,4 +72,3 @@ export function createSim(baseCfg = cloneCfg(DEFAULTS)) {
   return S;
 }
 
-export { newBug, NO, gauss, clamp01 };

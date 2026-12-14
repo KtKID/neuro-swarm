@@ -1,1 +1,10 @@
-{"type":"module"}
+{
+  "name": "neuro-swarm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node tests/check.js",
+    "play": "node tests/play.js 40",
+    "serve": "python3 -m http.server 8000"
+  }
+}

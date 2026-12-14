@@ -1,10 +1,9 @@
 // Chinese labels for the debug panel's parameter editor. Missing keys fall back to the key itself.
 export const SECTION_LABELS = {
   world: '世界', swarm: '虫群行为', genes: '基因与能量', hazards: '区域危险', terrain: '地形（水、岩浆）',
-  food: '食物', wasps: '黄蜂', brain: '小脑子（神经网络）', queen: '虎王/虫王', elites: '精英', metrics: '统计与提示',
+  food: '食物', wasps: '黄蜂', brain: '小脑子（神经网络）', queen: '虫王', elites: '精英', metrics: '统计与提示',
   traits: '结构（基因）', zones: '区域', bossKinds: '巨兽种类', bosses: '巨兽通用', campaign: '关卡', unlocks: '领主固定解锁', upgrades: '三选一强化池',
 };
-SECTION_LABELS.queen = '虫王';
 
 export const KEY_LABELS = {
   halfW: '半宽', halfH: '半高', cap: '数量上限', rescueMin: '保底数量', rescueSpread: '保底散布', startSpread: '开局散布',

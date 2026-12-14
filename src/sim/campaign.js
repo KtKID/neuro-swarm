@@ -1,8 +1,8 @@
 // The climb: play a level -> kill its lord -> take the lord's unlock and pick one upgrade -> choose the next zone.
 // Only the queen's memory and the swarm's best (elites, by deeds) cross to the next level: that crossing is
 // itself a selection event, and it favours long-lived bugs that had time to earn deeds.
-import { DEFAULTS, cloneCfg, applyMods } from '../config/index.js';
-import { sampleN, rnd, pick } from './util.js';
+import { cloneCfg, applyMods } from '../config/index.js';
+import { sampleN } from './util.js';
 
 export function createCampaign(S) {
   const camp = { state: 'play', layer: 0, zoneKey: null, visited: [], buffs: [], offers: null, choices: null, snapshot: null, endless: false };
@@ -84,4 +84,3 @@ export function createCampaign(S) {
   return camp;
 }
 
-export { DEFAULTS, rnd, pick };
