@@ -1,0 +1,41 @@
+// Chinese labels for the debug panel's parameter editor. Missing keys fall back to the key itself.
+export const SECTION_LABELS = {
+  world: '世界', swarm: '虫群行为', genes: '基因与能量', hazards: '区域危险', terrain: '地形（水、岩浆）',
+  food: '食物', wasps: '黄蜂', brain: '小脑子（神经网络）', queen: '虎王/虫王', elites: '精英', metrics: '统计与提示',
+  traits: '结构（基因）', zones: '区域', bossKinds: '巨兽种类', bosses: '巨兽通用', campaign: '关卡', unlocks: '领主固定解锁', upgrades: '三选一强化池',
+};
+SECTION_LABELS.queen = '虫王';
+
+export const KEY_LABELS = {
+  halfW: '半宽', halfH: '半高', cap: '数量上限', rescueMin: '保底数量', rescueSpread: '保底散布', startSpread: '开局散布',
+  lifeMin: '寿命下限（帧）', lifeRand: '寿命随机加成', startEnergy: '初始能量', baseSpeed: '基础速度', steerLerp: '转向平滑', jitter: '随机抖动',
+  formBase: '队形基础半径', formPerSqrt: '队形 × √数量', formSpin: '队形旋转', followDist: '跟随拉力距离', followMax: '跟随拉力上限',
+  chargeRange: '冲锋判定距离', chargeFollowDist: '冲锋拉力距离', chargeFollowMax: '冲锋拉力上限', keepUp: '巡航速度 ≥ 虫王速度 ×', strayBoost: '掉队追赶倍率', strayExtra: '掉队距离', strayPull: '掉队回追拉力', straySpeed: '掉队回追速度',
+  foodSense: '觅食范围', foodPull: '觅食拉力', eatDist: '吃到距离',
+  mutation: '变异幅度', rescueMutation: '保底变异', matureAge: '成年才能分裂（帧）', hungerBurn: '饿着时寿命流逝倍速', splitEnergy: '分裂所需能量', splitMin: '分裂能量下限', baseCost: '基础消耗/帧', upkeep: '维持消耗 × 特征',
+  fecundSplitCut: '繁殖降低分裂能量', fecundLifeCut: '繁殖缩短寿命', lifeGeneMul: '寿命 × (1 + 长寿 × 此值)', lifeSplitAdd: '长寿增加分裂能量',
+  drain: '每帧消耗', sizeRelief: '体型减免', heatPenalty: '耐热者更怕冷', furUpkeepFactor: '厚毛维持系数', furPenalty: '厚毛者更怕热', heatUpkeepFactor: '耐热维持系数', rate: '概率/帧', wingRelief: '翅膀减免',
+  waterDrain: '水中消耗', waterDrown: '淹死概率', waterSlow: '水中速度', swimWaterBonus: '水性加速', swimLandSlow: '水性陆地减速', lavaHeat: '岩浆消耗', lavaBurn: '岩浆烧死概率', wingSpeed: '翅膀加速', tries: '放置尝试次数',
+  value: '能量值', traitScale: '靠特征吃的食物', where: '生成位置', capMul: '食物点数量倍率', regrow: '被吃后再生（帧）', regrowRand: '再生时间随机加成（×）', valueMul: '能量倍率', placeTries: '放置尝试次数',
+  senseR: '感知范围', catchR: '捕捉距离', catchBase: '捕捉概率', shellRelief: '甲壳减免', flyerPreference: '偏好飞虫', flyerCatch: '飞虫更易被抓', maxCatch: '捕捉上限', cdHit: '抓到冷却', cdMiss: '扑空冷却', speed: '速度', wander: '游荡转向',
+  hidden: '隐藏层（需重开）', initHidden: '初始权重：隐藏层', initOut: '初始权重：输出层', mutRate: '权重变异比例', mutSize: '权重变异幅度',
+  waspSenseR: '感知黄蜂范围', hazardSenseR: '感知危险地形范围', energyNorm: '能量归一化', queenNorm: '虫王距离归一化',
+  bossPush: '巨兽推力权重', waspPush: '黄蜂推力权重', hazardPush: '避险推力权重', sprintBase: '冲刺加速', sprintSpdMul: '冲刺 × 腿长', sprintCost: '冲刺消耗',
+  behaviorR: '行为统计范围', hazardMin: '避险统计阈值', memorySize: '虫王记忆容量', inheritP: '继承记忆概率',
+  baseHp: '基础血量', sizeHp: '血量 × 体型', biteBase: '咬合基础', biteJaw: '咬合 × 大颚', biteSizeBase: '咬合体型基数', armorPerShell: '护甲 × 甲壳',
+  regenSafe: '安全处回血', regenElse: '危险处回血', coldDmg: '寒冷伤害', heatDmg: '高温伤害', waterDmg: '水中伤害', lavaDmg: '岩浆伤害',
+  ambushRate: '伏击概率', ambushDmg: '伏击伤害', crushRate: '落石概率', crushDmg: '落石伤害', waspR: '黄蜂咬距', waspDmg: '黄蜂伤害', biteReach: '咬巨兽距离', touchDmg: '贴身伤害', levelDmgMul: '等级伤害系数',
+  hurtFrames: '受伤闪烁', hurtThreshold: '闪烁阈值', boundsPad: '边缘留白',
+  deedsToPromote: '晋升所需功绩', deedBite: '咬巨兽功绩/帧', deedDodge: '躲开功绩', deedKill: '击杀功绩', lifeBonus: '晋升续命（帧）', lifePerDeed: '每份功绩续命', lifeCapMul: '寿命上限倍数',
+  biteMul: '精英咬合倍数', carryMax: '带入下一层精英上限', minCarry: '至少带走', newborns: '开局孵化数',
+  every: '统计间隔', minSamples: '最少样本', ema: '平滑系数', emaDodge: '躲开率平滑', learnOn: '学会躲闪阈值', learnOff: '忘记躲闪阈值',
+  braveOn: '敢靠近阈值', afraidOn: '怕巨兽阈值', boldReset: '胆量回中', fleeOn: '学会躲黄蜂', fleeOff: '忘记躲黄蜂', avoidOn: '学会避险', avoidOff: '忘记避险',
+  mutTh: '变异提示阈值', mutHyst: '变异提示回滞', historyEvery: '快照间隔', historyLen: '快照个数',
+  ancestor: '祖先值', name: '名字', color: '颜色', mut: '变异名',
+  minorsPerLevel: '每关小巨兽数', startR: '初始半径', baseR: '基础半径', rPerLvl: '半径/级', rMaxBonus: '半径成长上限', hpBase: '基础血量', hpPerLayer: '每层血量加成', hpPerLvl: '血量/级',
+  firstCd: '首次攻击冷却', respawn: '复活（帧）', lvlMul: '等级系数', biteDmgBase: '咬伤基础', biteDmgJaw: '咬伤 × 大颚', biteDmgMul: '咬伤倍率',
+  biteEnergyBase: '咬巨兽回能', biteEnergyJaw: '回能 × 大颚', dropBase: '掉落基础', dropPerLvl: '掉落/级', dropSpread: '掉落散布',
+  warnFrames: '蓄力帧数', attackReach: '攻击范围', hitFrac: '命中比例', minWarned: '躲开率最少样本', queenHurtFrames: '虫王受击闪烁', wanderTurn: '游荡转向', windSlow: '蓄力时减速', minorArea: '小巨兽出生范围', waterJitter: '水中出生散布',
+  period: '攻击周期', queenDmg: '打虫王伤害', auraR: '寒气范围', auraKill: '寒气冻死概率', queenAura: '寒气伤虫王', huntR: '追击距离',
+  offersPerLayer: '每层可选区域数', upgradeChoices: '强化可选数', diffPerLayer: '每层难度增长', startX: '出生点位置', lordX: '领主位置', startClear: '出生点净空',
+};
