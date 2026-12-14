@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>虫群进化</title>
+<meta name="claude:search" content="一个用 three.js 做的休闲虫群进化游戏原型。玩家带领虫王和虫群在草原、冰原、毒沼和岩区之间觅食、打巨兽，虫群的外观会进化，每只虫还有一个会进化的小神经网络，学着靠近巨兽和躲开它的攻击。带一个可编辑全部参数、显示死因和状态的调试面板。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--panel:rgba(18,28,20,.82);--ink:#f4f1e6;--dim:#c9c6b6;--accent:#ffd54a;--hot:#ff8a65}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#24361f;color:var(--ink);font:15px/1.45 "Noto Sans SC",system-ui,sans-serif}
+#cv{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;cursor:crosshair}
+button{font:500 14px "Noto Sans SC",sans-serif;color:var(--ink);background:var(--panel);border:1px solid rgba(255,255,255,.25);border-radius:10px;min-height:40px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true],button[aria-selected=true]{background:#5d4a12;border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<style>
+.hud{position:fixed;pointer-events:none}
+.card{background:var(--panel);border-radius:12px;padding:8px 14px}
+.top{left:14px;top:12px;display:flex;gap:10px;flex-wrap:wrap}
+.big{font-family:"ZCOOL KuaiLe",sans-serif;font-size:40px;line-height:1;color:var(--accent)}
+.lab{font-size:12px;color:var(--dim)}
+.mid{font-family:"ZCOOL KuaiLe",sans-serif;font-size:26px;line-height:1.1}
+.goal{left:14px;top:104px;max-width:300px}
+.goal .t{font-family:"ZCOOL KuaiLe",sans-serif;font-size:20px;color:var(--accent)}
+.goal .h{font-size:13px;color:var(--dim)}
+.hint{left:50%;bottom:16px;transform:translateX(-50%);max-width:min(720px,90vw);text-align:center;border-radius:999px;padding:8px 18px;font-size:14px;transition:opacity .6s}
+.ctl{position:fixed;left:14px;bottom:14px;display:flex;gap:8px;flex-wrap:wrap;z-index:5}
+.arw{position:fixed;pointer-events:none;display:none;white-space:nowrap;align-items:center;gap:6px;transform:translate(-50%,-50%);font:500 13px "Noto Sans SC",sans-serif;color:#fff;border-radius:999px;padding:4px 10px 4px 6px}
+.arw i{display:inline-block;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:12px solid #ffd54a}
+</style>
+<div class="hud top">
+  <div class="card"><div class="lab">虫群数量</div><div class="big" id="n">0</div></div>
+  <div class="card"><div class="lab">已繁衍</div><div class="mid"><span id="gen">0</span> 代</div></div>
+  <div class="card"><div class="lab">吞掉巨兽</div><div class="mid" id="kills">0</div></div>
+</div>
+<div class="hud goal card"><div class="lab">当前目标</div><div class="t" id="gt"></div><div class="h" id="gh"></div></div>
+<div id="arrows"></div>
+<div class="hud hint card" id="hint">鼠标指向哪里，金圈里的虫王就往哪里走，虫群跟着它 · 手机按住拖动 · WASD 也行 · 按 ` 打开调试面板</div>
+
+<style>
+.side{right:14px;top:12px;width:262px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:center}
+.pair canvas{width:100%;height:auto;background:rgba(255,255,255,.06);border-radius:8px}
+.tr{display:grid;grid-template-columns:44px 1fr 34px;gap:8px;align-items:center;margin-top:7px;font-size:13px}
+.bar{position:relative;height:8px;background:rgba(255,255,255,.12);border-radius:4px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;transition:width .4s}
+.bar b{position:absolute;top:-3px;width:2px;height:14px;background:#fff;opacity:.7}
+.num{text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
+.sec{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.15)}
+.sech{display:flex;justify-content:space-between;align-items:baseline}
+.sech span:first-child{font-family:"ZCOOL KuaiLe",sans-serif;font-size:18px;color:var(--accent)}
+#qstats{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin-top:8px;font-size:13px}
+#qstats b{font-weight:500}.src{color:var(--dim);font-size:11px}
+.ins{display:grid;grid-template-columns:44px 1fr 56px;gap:8px;align-items:center;margin-top:6px;font-size:13px}
+@media (max-width:760px){.side{display:none}.big{font-size:30px}.mid{font-size:20px}.goal{top:86px;max-width:220px}}
+body.dbg .top,body.dbg .goal{display:none}
+</style>
+<div class="hud side card">
+  <div class="pair">
+    <div><canvas id="pa" width="220" height="150"></canvas><div class="lab">祖先</div></div>
+    <div><canvas id="pn" width="220" height="150"></canvas><div class="lab">现在的典型个体</div></div>
+  </div>
+  <div id="traits"></div>
+  <div class="sec">
+    <div class="sech"><span>虫王</span><span class="num" id="qhp"></span></div>
+    <div class="bar" style="margin-top:4px;height:10px"><i id="qbar" style="background:#66bb6a;width:100%"></i></div>
+    <div id="qstats"></div>
+  </div>
+  <div class="sec">
+    <div class="sech"><span>本能</span><span class="lab">每只虫的小脑子进化出来的</span></div>
+    <div class="ins"><span>胆量</span><div class="bar"><i id="bold-bar" style="background:#ffb74d"></i><b style="left:50%"></b></div><span class="num" id="bold-state">中立</span></div>
+    <div class="ins"><span>躲闪</span><div class="bar"><i id="dodge-bar" style="background:#4fc3f7"></i></div><span class="num" id="dodge-state">还没学会</span></div>
+    <div style="margin-top:6px;font-size:12px;color:var(--dim)" id="ins-text"></div>
+  </div>
+</div>
+
+<style>
+.toasts{left:50%;top:84px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px}
+.toast{font-family:"ZCOOL KuaiLe",sans-serif;font-size:26px;background:var(--panel);border-radius:14px;padding:6px 20px;display:flex;align-items:center;gap:10px;animation:pop .35s ease-out}
+.toast i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.toast.kill{font-size:30px;color:var(--accent)}.toast.warn{color:#ff8a80}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+</style>
+<div class="hud toasts" id="toasts"></div>
+
+<style>
+#dbg{position:fixed;left:14px;top:12px;bottom:66px;width:min(430px,calc(100vw - 28px));background:rgba(12,18,14,.94);border:1px solid rgba(255,255,255,.15);border-radius:12px;display:none;flex-direction:column;z-index:6;font-size:13px}
+body.dbg #dbg{display:flex}
+#dbg .tabs{display:flex;gap:6px;padding:10px 10px 0}
+#dbg .tabs button{min-height:34px;font-size:13px}
+.dbg-pane{overflow:auto;padding:8px 12px 14px;flex:1}
+.dbg-pane section{margin:10px 0 14px}
+.dbg-pane h4{margin:0 0 6px;font-size:14px;font-weight:500;color:var(--accent)}
+.dbg-pane dl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:0}
+.dbg-pane dt{color:var(--dim)}.dbg-pane dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.dbg-pane table{width:100%;border-collapse:collapse;margin-top:4px;font-variant-numeric:tabular-nums}
+.dbg-pane th,.dbg-pane td{text-align:left;padding:3px 6px;border-bottom:1px solid rgba(255,255,255,.08)}
+.dbg-pane th{color:var(--dim);font-weight:400}
+.note{color:var(--dim);margin:6px 0}.hot{color:var(--hot);font-weight:500}
+.dbg-pane details{border-top:1px solid rgba(255,255,255,.1);padding:6px 0}
+.dbg-pane summary{cursor:pointer;color:var(--accent);font-size:14px;padding:4px 0}
+.dbg-pane summary small,.prow small{color:var(--dim);margin-left:6px;font-size:11px}
+.prow{display:grid;grid-template-columns:1fr 112px;gap:8px;align-items:center;padding:3px 0}
+.prow label{display:flex;flex-direction:column}
+.prow input{width:100%;min-height:30px;font:13px "Noto Sans SC",sans-serif;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:0 6px}
+.prow input.changed{border-color:var(--accent)}
+.multi{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:4px}
+.multi input{width:100%;min-height:30px;font:12px "Noto Sans SC",sans-serif;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:0 4px}
+.pgroup{margin:6px 0 6px 10px;padding-left:8px;border-left:2px solid rgba(255,255,255,.12)}
+.pgtitle{color:var(--ink);font-weight:500;margin:4px 0}
+.pbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+</style>
+<div id="dbg" role="region" aria-label="调试面板">
+  <div class="tabs" role="tablist">
+    <button data-tab="live" aria-selected="true">实时状态</button>
+    <button data-tab="bug" aria-selected="false">单只虫</button>
+    <button data-tab="params" aria-selected="false">参数</button>
+  </div>
+  <div class="dbg-pane" id="pane-live"></div>
+  <div class="dbg-pane" id="pane-bug" hidden></div>
+  <div class="dbg-pane" id="pane-params" hidden></div>
+</div>
+
+<div class="ctl">
+  <button id="restart">重新开始</button>
+  <button id="fast" aria-pressed="false">2 倍速进化</button>
+  <button id="dbg-toggle" aria-pressed="false">调试面板</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

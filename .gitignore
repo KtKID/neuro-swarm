@@ -1,0 +1,5 @@
+# local copies and test output
+three.min.js
+*.png
+node_modules/
+.DS_Store
