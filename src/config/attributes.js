@@ -3,7 +3,7 @@
 // So one trait can feed several attributes, and several traits can feed one (e.g. 攻击 from 咬合力 and 体型),
 // and the panel can say exactly how much each trait adds.
 //   from:  { traitKey: amount added per 1.0 of the trait }   (negative = the trait hurts this attribute)
-//   pct:   shown as a percentage;  per: 'sec' = stored per second (the sim converts to per frame)
+//   pct:   shown as a percentage;  better: -1 = lower is an improvement (the panel glows when it improves)
 export const ATTRS = {
   bite:    { name: '攻击',     unit: '/秒', base: 0.3, from: { jaw: 3.6, size: 1.6 }, min: 0, digits: 2,
              desc: '每只虫咬一秒造成的伤害。精英 ×1.5，强化另算。' },
@@ -19,7 +19,7 @@ export const ATTRS = {
              desc: '火山的高温和岩浆。' },
   swim:    { name: '水中行动', unit: '',    base: 0,   from: { swim: 1.0 }, min: 0, max: 1, digits: 2,
              desc: '下水不掉能量、不淹死、游得快。不会飞的虫只能靠它过水。' },
-  split:   { name: '分裂门槛', unit: '能量', base: 12, from: { fecund: -5.4, life: 3 }, min: 6, digits: 1,
+  split:   { name: '分裂门槛', unit: '能量', base: 12, from: { fecund: -5.4, life: 3 }, min: 6, digits: 1, better: -1,
              desc: '攒够这么多能量就分裂成两只。越低，繁殖越快。' },
   life:    { name: '寿命',     unit: '秒',  base: 36, from: { life: 72, fecund: -8 }, min: 10, digits: 0,
              desc: '自然寿命（每只 ±20% 随机）。挨饿时寿命按 3 倍流逝，所以寿命也是挨饿时的缓冲。' },
@@ -36,6 +36,6 @@ export const FLIGHT = {
 
 // Energy upkeep is its own attribute: every trait costs energy each frame (traits.js: upkeep per unit).
 export const UPKEEP = {
-  name: '能量消耗', unit: '/秒',
+  name: '能量消耗', unit: '/秒', better: -1,
   desc: '每秒花掉的能量 = 基础消耗 + 每个特征的维持消耗。用不上的特征就是负担，会慢慢退化。',
 };

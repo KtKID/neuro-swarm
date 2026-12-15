@@ -39,6 +39,10 @@ wait().then(({ S, M, D, R }) => {
     const { H } = window.__swarm, tip = document.getElementById('tip'), el = document.querySelector(`[data-tip="${h.get('tip')}"]`);
     setTimeout(() => { tip.innerHTML = H.tipFor(h.get('tip')); tip.hidden = false; const r = el.getBoundingClientRect(); tip.style.left = (r.left - 310) + 'px'; tip.style.top = r.top + 'px'; }, 200);
   }
+  if (h.get('bump')) {   // e.g. bump=fur:0.05 — raise a trait on every bug after 1.2 s, to see the panel glow
+    const [k, v] = h.get('bump').split(':');
+    setTimeout(() => { for (const b of S.bugs) b.g[k] = Math.min(1, b.g[k] + +v); S.avg[k] += +v; S.refreshAttrs(); window.__swarm.H.refreshNow(); }, 1200);
+  }
   if (h.get('info')) { M.info = true; M.update(true); }
   if (h.get('tab')) { D.setOpen(true); D.setTab(h.get('tab')); }
   const m = S.mons.find(x => !x.lord && !x.dead);

@@ -6,6 +6,8 @@ import { attrTip, traitTip, fmtAttr, attrName, mutEffect } from './attrtext.js';
 
 export const UI = {
   refreshEvery: 15, toastMs: 2800, toastMax: 3, edgeMargin: 34, portraitScale: 34,
+  // panel glow when a value improves by at least this step since the last glow (traits, then attributes by key)
+  growStep: { trait: 0.01, bite: 0.05, speed: 0.02, split: 0.1, life: 1, upkeep: 0.05, fly: 0.02, other: 0.01 }, growMs: 1100,
   hpLabelGap: 2, gateReady: 0.3,   // goal text says "ready to fight" once this share can pass the lord's gate
                   // world units between a bar and its number
   dmgEvery: 20, dmgMin: 0.5, dmgMs: 900, dmgMax: 40,   // floating damage numbers: how often, smallest shown, how long, how many at once
@@ -99,6 +101,19 @@ export function createHud(S, R) {
     return [`打败 ${lord.name}`, `跟着金色箭头。${tip}`];
   }
 
+  // a soft glow + a small floating "+0.01" when a value moves the good way by at least `step`
+  const growBase = new Map(); let growLevel = null;
+  function grew(key, v, better, step, row, label) {
+    if (!growBase.has(key)) { growBase.set(key, v); return; }
+    const d = (v - growBase.get(key)) * better;
+    if (d < -step) { growBase.set(key, v); return; }          // got worse: move the baseline quietly
+    if (d < step) return;
+    growBase.set(key, v);
+    row.classList.remove('grow'); void row.offsetWidth; row.classList.add('grow');
+    const tag = document.createElement('span'); tag.className = 'grow-tag'; tag.textContent = label(d);
+    row.appendChild(tag); setTimeout(() => { tag.remove(); row.classList.remove('grow'); }, UI.growMs);
+  }
+
   function refreshMain() {
     const a = S.avg, st = S.queenStats(), q = S.queen, C = S.cfg, camp = S.camp;
     $('n').textContent = S.bugs.length;
@@ -107,9 +122,11 @@ export function createHud(S, R) {
     $('layer').textContent = `第 ${camp.layer + 1} 层${camp.layer < camp.layerCount() ? ` / ${camp.layerCount()}` : ''}`;
     $('zone').textContent = S.level.zone.name; $('zone-blurb').textContent = S.level.zone.blurb;
     const [gt, gh] = goalText(); $('gt').textContent = gt; $('gh').textContent = gh;
+    if (growLevel !== S.level) { growLevel = S.level; growBase.clear(); }   // new level: new baseline, no flood of glows
     for (const k of TRAIT_KEYS) {
       $('b-' + k).style.width = (a[k] * 100).toFixed(1) + '%'; $('a-' + k).style.left = (T()[k].ancestor * 100) + '%';
       $('v-' + k).textContent = a[k].toFixed(2);
+      grew('t:' + k, a[k], 1, UI.growStep.trait, $('v-' + k).parentElement, d => '+' + d.toFixed(2));
     }
     portrait($('pa'), ancestor(), false); portrait($('pn'), a, false, S.avgAt.fly);
     const parts = grownParts(a, C.flight.min);
@@ -118,7 +135,14 @@ export function createHud(S, R) {
     $('qhp').textContent = `${Math.max(0, q.hp).toFixed(0)} / ${q.maxHp.toFixed(0)}`;
     $('qbar').style.width = (fr * 100) + '%'; $('qbar').style.background = fr > 0.5 ? '#66bb6a' : fr > 0.25 ? '#ffca28' : '#ef5350';
     const at = S.avgAt;
-    for (const k of ATTR_ROWS) $('at-' + k).textContent = k === 'fly' ? `${Math.round((S.flyShare || 0) * 100)}% 会飞` : fmtAttr(C, k, k === 'upkeep' ? at.upkeep * 60 : at[k]);
+    for (const k of ATTR_ROWS) {
+      const v = k === 'fly' ? S.flyShare || 0 : k === 'upkeep' ? at.upkeep * 60 : at[k];
+      $('at-' + k).textContent = k === 'fly' ? `${Math.round(v * 100)}% 会飞` : fmtAttr(C, k, v);
+      const better = k === 'upkeep' ? C.upkeepInfo.better : k === 'fly' ? 1 : C.attrs[k].better || 1;
+      const pct = k === 'fly' || (C.attrs[k] && C.attrs[k].pct);
+      grew('a:' + k, v, better, UI.growStep[k] ?? UI.growStep.other, $('at-' + k).parentElement,
+        d => (better < 0 ? '−' : '+') + (pct ? Math.round(d * 100) + '%' : k === 'fly' ? '' : d.toFixed(k === 'life' ? 0 : 2)));
+    }
     $('qs-speed').textContent = st.speed.toFixed(2); $('qs-bite').textContent = (st.bite * 60).toFixed(1) + '/秒';
     $('qs-armor').textContent = Math.round(st.armor * 100) + '%'; $('qs-fly').textContent = st.fly ? '会飞' : '不会';
     if (tipSpec && !tip.hidden) tip.innerHTML = tipHtml(tipSpec);
