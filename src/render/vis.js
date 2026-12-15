@@ -26,9 +26,12 @@ export const VIS = {
     opacity: { wings: 0.5, fur: 0.75, plates: 0.8, elite: 0.9 },
     headShade: 0.72, thoraxShade: 0.88,
     flutter: { speed: 0.9, min: 0.55 }, legWiggle: { speed: 0.45, amp: 0.18 },
+    // biting: the bug faces its target, lunges forward and snaps its jaws (jaws shown even without the gene)
+    bite: { recent: 2, speed: 0.55, lunge: 0.9, minJaw: 0.45, open: 1.6, shut: 0.35 },
   },
   queen: { base: 9, sizeGrow: 1.1, ring: 0xffd54a, crown: 0xffd54a, hurt: 0xff1744, barGap: 8, barH: 4, barW: 2.6 },
-  wasp: { scale: 7, body: 0xffb300, stripe: 0x3e2723, wing: 0xeceff1 },
+  wasp: { scale: 7, body: 0xffb300, stripe: 0x3e2723, wing: 0xeceff1, barW: 16, barH: 2.5, barGap: 9, bar: 0xffca28, hurt: 0xffffff },
+  hit: { sparkEvery: 3, sparkR: 5, sparkLife: 14, sparks: [0xffffff, 0xfff59d, 0xffab91], flash: 0xffffff, flashAmt: 0.45, flashFrames: 6 },
   boss: {
     beetle: { look: 'beetle', body: 0x4e342e, spot: 0x8d6e63, eye: 0xfff3e0, pupil: 0x111111, windGrow: 0.2 },
     frost: { look: 'spiky', body: 0xb3e5fc, spot: 0xffffff, eye: 0xffffff, pupil: 0x0d47a1, spike: 0xe1f5fe, aura: 0x81d4fa, auraAlpha: 0.18, windGrow: 0 },
@@ -41,9 +44,9 @@ export const VIS = {
   camera: { startH: 360, minH: 320, perSqrt: 15, maxH: 900, follow: 0.2, zoomLerp: 0.02 },
   fx: {
     kill: [[130, 0xffd54a, 50], [80, 0xff7043, 35]], lordKill: [[260, 0xffd54a, 80], [180, 0xffffff, 60], [120, 0xff7043, 45]],
-    attack: [[1, 0x8d6e63, 22], [0.6, 0x5d4037, 18]], ambush: [[14, 0xff1744, 18]], crush: [[12, 0x3e2723, 18]], burn: [[10, 0xffa000, 16]],
+    attack: [[1, 0x8d6e63, 22], [0.6, 0x5d4037, 18]], ambush: [[14, 0xff1744, 18]], waspKill: [[26, 0xffca28, 30], [14, 0xffffff, 20]], crush: [[12, 0x3e2723, 18]], burn: [[10, 0xffa000, 16]],
   },
-  fxPool: 100, pickRing: 0x00e5ff, pickRingR: 9, wobbleSpeed: 0.3, wobbleBiters: 5, ringPulse: 0.4, ringAlpha: [0.35, 0.5],
+  fxPool: 260, pickRing: 0x00e5ff, pickRingR: 9, wobbleSpeed: 0.3, wobbleBiters: 5, ringPulse: 0.4, ringAlpha: [0.35, 0.5],
 };
 
 // ---- part shapes, as polygons in unit space (x = forward). Used by three.js ShapeGeometry and by canvas 2D.
@@ -94,7 +97,8 @@ export function bodyColor(g) {
 
 // Fill `out` with part records {part, x, y, sx, sy, color} in bug space (length unit ≈ 1, x forward).
 // phase: per-bug animation phase (frame + offset); returns the number of records written.
-export function bugLayout(g, out, phase = 0) {
+// bite: 0 = not biting, otherwise 0..1 = how far the jaws are snapped shut this frame
+export function bugLayout(g, out, phase = 0, bite = 0) {
   const V = VIS.bug, S = V.show, P = V.part, k = 1 + g.spd * V.stretch, col = bodyColor(g);
   let n = 0;
   const put = (part, x, y, sx, sy, color) => { const r = out[n] || (out[n] = {}); r.part = part; r.x = x; r.y = y; r.sx = sx; r.sy = sy; r.color = color; n++; };
@@ -110,7 +114,10 @@ export function bugLayout(g, out, phase = 0) {
   if (g.shell > S.shell) put('plates', abX, 0, abRx * (0.9 + g.shell * 0.15), abRy * (0.9 + g.shell * 0.15), P.plates);
   put('thorax', 0, 0, 0.34 * k, 0.3 + g.size * 0.04, shade(col, V.thoraxShade));
   put('head', headX, 0, headR, headR * 1.08, shade(col, V.headShade));
-  if (g.jaw > S.jaw) { const j = 0.3 + g.jaw * 0.9; put('jaws', headX + headR * 0.6, 0, j, j, P.jaws); }
+  if (g.jaw > S.jaw || bite) {
+    const j = Math.max(V.bite.minJaw, 0.3 + g.jaw * 0.9);
+    put('jaws', headX + headR * 0.6, 0, j, j * (bite ? V.bite.open - (V.bite.open - V.bite.shut) * bite : 1), P.jaws);
+  }
   put('antennae', headX, 0, 0.5, 0.45, P.antennae);
   put('eyes', headX, 0, headR, headR, P.eyes);
   return n;

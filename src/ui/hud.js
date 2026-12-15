@@ -3,7 +3,11 @@
 import { TRAIT_KEYS, DEATH_NAMES } from '../config/index.js';
 import { VIS, drawBug2D, grownParts } from '../render/vis.js';
 
-export const UI = { refreshEvery: 15, toastMs: 2800, toastMax: 3, edgeMargin: 34, portraitScale: 34 };
+export const UI = {
+  refreshEvery: 15, toastMs: 2800, toastMax: 3, edgeMargin: 34, portraitScale: 34,
+  hpLabelGap: 2,                 // world units between a bar and its number
+  dmgEvery: 20, dmgMin: 0.5, dmgMs: 900, dmgMax: 40,   // floating damage numbers: how often, smallest shown, how long, how many at once
+};
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const f2 = v => (typeof v === 'number' ? v.toFixed(2) : v);
@@ -22,6 +26,7 @@ const TOASTS = {
   levelClear: (S, e) => [`击败 ${e.name}！`, 'kill'],
   kill: (S, e) => (e.lord ? null : [`吞掉了 ${e.name}（${e.lvl} 级）`, 'kill']),
   firstElite: () => ['第一只精英诞生了（金圈）', ''],
+  waspKill: S => (S.counters.waspKills === 1 || S.counters.waspKills % 5 === 0 ? [`咬死了黄蜂（本层第 ${S.counters.waspKills} 只）`, 'kill'] : null),
   learnDodge: () => ['虫群学会了躲闪！', ''], forgetDodge: () => ['虫群忘了怎么躲闪', 'warn'],
   brave: () => ['虫群敢贴近巨兽了', ''], afraid: () => ['虫群开始怕巨兽', 'warn'],
   learnFlee: () => ['虫群学会了躲黄蜂！', ''], forgetFlee: () => ['虫群不再躲黄蜂', 'warn'],
@@ -107,7 +112,44 @@ export function createHud(S, R) {
     el.querySelector('span').textContent = lord.name;
   }
 
-  H.refresh = frame => { refreshArrow(); if (frame % UI.refreshEvery === 0) refreshMain(); };
+  // HP numbers above the bars of every monster except the lord (the lord's number is in the bottom bar)
+  const labelBox = $('labels'), labels = [];
+  function refreshLabels() {
+    const V = VIS, BV = V.boss, WV = V.wasp, list = [];
+    if (S.camp.state === 'play') {
+      for (const m of S.mons) if (!m.dead && !m.lord) list.push([m.x, m.y + m.r * 1.2 + BV.barGap + BV.barH / 2 + UI.hpLabelGap, m.hp, m.maxHp, 'boss']);
+      for (const p of S.wasps) if (!p.dead) list.push([p.x, p.y + WV.barGap + WV.barH / 2 + UI.hpLabelGap, p.hp, p.maxHp, 'wasp']);
+    }
+    while (labels.length < list.length) { const d = document.createElement('span'); labelBox.appendChild(d); labels.push(d); }
+    labels.forEach((d, i) => {
+      const it = list[i];
+      if (!it) { d.style.display = 'none'; return; }
+      const [sx, sy] = R.toScreen(it[0], it[1]);
+      if (sx < -40 || sy < -20 || sx > R.W + 40 || sy > R.H + 20) { d.style.display = 'none'; return; }
+      d.style.display = ''; d.className = 'hpnum ' + it[4];
+      d.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`;
+      const t = `${Math.max(0, Math.ceil(it[2]))} / ${Math.round(it[3])}`; if (d.textContent !== t) d.textContent = t;
+    });
+  }
+
+  // floating "-N" over anything being bitten (reads the sim's running damage totals, never changes them)
+  const seen = new Map();
+  function floatDamage(frame) {
+    if (frame % UI.dmgEvery || S.camp.state !== 'play') return;
+    const targets = [...S.mons.filter(m => !m.dead), ...S.wasps.filter(p => !p.dead)];
+    for (const t of targets) {
+      const total = t.dmgAcc || 0, last = seen.get(t) ?? total, d = total - last;
+      seen.set(t, total);
+      if (d < UI.dmgMin || labelBox.childElementCount > UI.dmgMax + labels.length) continue;
+      const r = t.r || VIS.wasp.scale, [sx, sy] = R.toScreen(t.x + (Math.random() - 0.5) * r, t.y + r * 0.6);
+      const el = document.createElement('span'); el.className = 'dmg' + (t.lord ? ' lord' : '');
+      el.textContent = '-' + (d >= 10 ? Math.round(d) : d.toFixed(1));
+      el.style.left = sx + 'px'; el.style.top = sy + 'px';
+      labelBox.appendChild(el); setTimeout(() => el.remove(), UI.dmgMs);
+    }
+  }
+
+  H.refresh = frame => { refreshArrow(); refreshLabels(); floatDamage(frame); if (frame % UI.refreshEvery === 0) refreshMain(); };
   H.refreshNow = refreshMain;
   return H;
 }

@@ -5,6 +5,14 @@ import { TRAIT_KEYS } from '../config/index.js';
 import { terrainAt, senseHazard, vulnerability } from './terrain.js';
 import { randomBrain, mutateBrain, think, OUT, NO } from './brain.js';
 
+// Damage one bug deals per frame when it bites something (bosses and wasps alike).
+export function biteDamage(C, b) {
+  const K = C.bosses;
+  return (K.biteDmgBase + b.g.jaw * K.biteDmgJaw) * (K.biteSizeBase + b.g.size) * K.biteDmgMul * (b.elite ? C.elites.biteMul : 1);
+}
+// Remember what a bug is biting this frame, for the bite animation.
+export function markBite(S, b, tx, ty) { b.biteAt = S.t; b.biteX = tx; b.biteY = ty; }
+
 export function lifespan(C, g) {
   const SW = C.swarm, G = C.genes;
   return (SW.lifeMin + rnd() * SW.lifeRand) * (1 + g.life * G.lifeGeneMul) * (1 - g.fecund * G.fecundLifeCut);
@@ -18,6 +26,7 @@ export function newBug(S, x, y, g, gen, e, w) {
     w: w || randomBrain(S.cfg.brain), out: new Array(NO).fill(0), lastIn: null,
     warnBy: -1, deeds: 0, elite: false, zone: null,
     oa: rnd() * TAU, or: Math.sqrt(rnd()),        // this bug's slot in the formation around the queen
+    u: rnd(),                                     // fixed lottery number: decides who joins a siege first
   };
 }
 
@@ -60,12 +69,15 @@ export function stepBugs(S) {
   S.formR = R;
   for (const b of S.bugs) {
     const g = b.g; b.age++;
-    // 1. follow the queen: the player's command (harder while she leads a charge)
+    // 1. follow the queen: the player's command. When she charges a monster, the formation wraps around it
+    //    (the attack order); whether a bug holds its ground during a wind-up is still up to its brain.
     b.oa += SW.formSpin;
-    const gx = tx + Math.cos(b.oa) * b.or * R - b.x, gy = ty + Math.sin(b.oa) * b.or * R - b.y;
+    const ct = S.chargeTarget && b.u < S.siegeShare ? S.chargeTarget : null, cx = ct ? ct.x : tx, cy = ct ? ct.y : ty;
+    const slot = ct ? ct.r + SW.chargeRing + b.or * SW.chargeDepth : b.or * R;
+    const gx = cx + Math.cos(b.oa) * slot - b.x, gy = cy + Math.sin(b.oa) * slot - b.y;
     const gl = Math.hypot(gx, gy) || 1;
-    let w = S.charge ? Math.min(SW.chargeFollowMax, gl / SW.chargeFollowDist) : Math.min(SW.followMax, gl / SW.followDist);
-    const stray = dist(tx, ty, b.x, b.y) > R + SW.strayExtra;
+    let w = ct ? Math.min(SW.chargeFollowMax, gl / SW.chargeFollowDist) : Math.min(SW.followMax, gl / SW.followDist);
+    const stray = dist(cx, cy, b.x, b.y) > (ct ? ct.r + SW.chargeRing + SW.chargeDepth : R) + SW.strayExtra;
     // cruising speed always keeps up with the queen, so legs are not taxed just because she got faster
     let sp = Math.max(SW.baseSpeed, S.qSpeed * SW.keepUp);
     if (stray) { w = SW.strayPull; sp = Math.max(SW.straySpeed, S.qSpeed * SW.keepUp * SW.strayBoost); }

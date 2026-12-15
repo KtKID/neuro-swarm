@@ -49,11 +49,14 @@ export function stepQueen(S) {
   if (zone.hazard === 'crush' && rnd() < Q.crushRate * (1 - a.shell) ** 2) add('落石', Q.crushDmg * (1 - st.armor));
   if (patch && patch.type === 'water') add('溺水', Q.waterDmg * vulnerability(S, 'water', a));
   if (patch && patch.type === 'lava') add('岩浆', Q.lavaDmg * vulnerability(S, 'lava', a));
-  for (const p of S.wasps) if (dist(p.x, p.y, q.x, q.y) < Q.waspR) add('黄蜂', Q.waspDmg * (1 - st.armor));
+  for (const p of S.wasps) if (!p.dead && dist(p.x, p.y, q.x, q.y) < Q.waspR) {
+    add('黄蜂', Q.waspDmg * (1 - st.armor));
+    const bite = st.bite * C.wasps.queenBiteMul; p.hp -= bite; p.dmgAcc += bite; p.hitAt = S.t;
+  }
   for (const m of S.mons) {
     if (m.dead > 0) continue;
     const K = C.bossKinds[m.kind], d = dist(m.x, m.y, q.x, q.y), lv = (1 + m.lvl * Q.levelDmgMul) * m.dmgMul;
-    if (d < m.r + Q.biteReach) { m.hp -= st.bite; if (K.touch) add('贴身' + K.name, Q.touchDmg * (1 - st.armor) * lv); }
+    if (d < m.r + Q.biteReach) { m.hp -= st.bite; m.dmgAcc = (m.dmgAcc || 0) + st.bite; if (K.touch) add('贴身' + K.name, Q.touchDmg * (1 - st.armor) * lv); }
     if (K.attack === 'aura' && d < m.r + K.auraR) add('寒气', K.queenAura * (1 - a.fur) ** 2 * lv);
   }
   const safe = !zone.hazard && !patch;

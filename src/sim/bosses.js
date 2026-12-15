@@ -3,7 +3,7 @@
 import { rnd, randIn, dist, clamp, shuffleInPlace, TAU } from './util.js';
 import { terrainAt } from './terrain.js';
 import { queenStats } from './queen.js';
-import { addDeeds } from './bugs.js';
+import { addDeeds, biteDamage, markBite } from './bugs.js';
 
 function pointInWater(S) {
   const water = S.terrain.filter(p => p.type === 'water');
@@ -90,15 +90,19 @@ function burst(S, m) {
 function bitten(S, m) {
   const C = S.cfg, K = C.bosses, KD = C.bossKinds[m.kind], E = C.elites, lv = 1 + m.lvl * K.lvlMul;
   const auraR = KD.attack === 'aura' ? m.r + KD.auraR : 0, biteR = m.r + K.biteReach, reach = Math.max(auraR, biteR);
+  // only as many bugs as fit around its edge can bite at once
+  const maxBiters = Math.floor(TAU * biteR / K.biteSpacing);
   let biters = 0;
   for (const b of S.bugs) {
     if (b.dead) continue;
     const d = dist(b.x, b.y, m.x, m.y);
     if (d > reach) continue;
     if (auraR && d < auraR && rnd() < KD.auraKill * (1 - b.g.fur) ** 2 * lv * m.dmgMul) { b.dead = 'frost'; continue; }
-    if (d < biteR) {   // biting a boss pays, so there is a reason to stay close between attacks
+    if (d < biteR && biters < maxBiters) {   // biting a boss pays, so there is a reason to stay close between attacks
       biters++;
-      m.hp -= (K.biteDmgBase + b.g.jaw * K.biteDmgJaw) * (K.biteSizeBase + b.g.size) * K.biteDmgMul * (b.elite ? E.biteMul : 1);
+      const dmg = biteDamage(C, b);
+      m.hp -= dmg; m.dmgAcc = (m.dmgAcc || 0) + dmg;
+      markBite(S, b, m.x, m.y);
       b.e += K.biteEnergyBase + b.g.jaw * K.biteEnergyJaw;
       b.bitBoss = m.id;
       addDeeds(S, b, E.deedBite);

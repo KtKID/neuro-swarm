@@ -1,14 +1,41 @@
-// Wasps hunt the swarm and prefer flyers. Whether bugs run from them is up to each bug's brain.
-import { rnd, randIn, clamp, TAU } from './util.js';
+// Wasps hunt the swarm and prefer flyers. Bugs that touch a wasp bite it back, so a swarm can kill them.
+// Whether bugs run from wasps or stand and fight is up to each bug's brain.
+import { rnd, randIn, clamp, dist, TAU } from './util.js';
+import { addDeeds, biteDamage, markBite } from './bugs.js';
+
+function place(S, p) {
+  const W = S.cfg.world, P = S.cfg.wasps;
+  Object.assign(p, { x: randIn(W.halfW * P.spawnMinX, W.halfW), y: randIn(-W.halfH, W.halfH), a: rnd() * TAU, cd: 0, state: '游荡', hp: P.hp, maxHp: P.hp, dead: 0, dmgAcc: 0 });
+}
 
 export function spawnWasps(S, count) {
-  const W = S.cfg.world;
-  for (let i = 0; i < count; i++) S.wasps.push({ x: randIn(0, W.halfW), y: randIn(-W.halfH, W.halfH), a: rnd() * TAU, cd: 0, state: '游荡', kills: 0 });
+  for (let i = 0; i < count; i++) { const p = { id: i, kills: 0 }; place(S, p); S.wasps.push(p); }
+}
+
+// bugs within reach bite the wasp; returns true if it died
+function bitten(S, p) {
+  const C = S.cfg, P = C.wasps;
+  for (const b of S.bugs) {
+    if (b.dead || Math.abs(b.x - p.x) > P.biteReach || dist(b.x, b.y, p.x, p.y) > P.biteReach) continue;
+    const dmg = biteDamage(C, b);
+    p.hp -= dmg; p.dmgAcc += dmg; p.hitAt = S.t; b.bitWasp = p.id;
+    markBite(S, b, p.x, p.y);
+    addDeeds(S, b, C.elites.deedBite);
+  }
+  if (p.hp > 0) return false;
+  for (const b of S.bugs) if (b.bitWasp === p.id && !b.dead) { addDeeds(S, b, C.elites.deedKill); b.bitWasp = -1; }
+  for (let i = 0; i < P.drops; i++) { const an = rnd() * TAU, r = rnd() * 10; S.F.add(p.x + Math.cos(an) * r, p.y + Math.sin(an) * r, 'meat'); }
+  S.events.push({ type: 'waspKill', x: p.x, y: p.y });
+  S.counters.waspKills = (S.counters.waspKills || 0) + 1;
+  p.dead = P.respawn; p.state = '死亡';
+  return true;
 }
 
 export function stepWasps(S) {
   const C = S.cfg, P = C.wasps, W = C.world;
   for (const p of S.wasps) {
+    if (p.dead > 0) { if (--p.dead === 0) place(S, p); continue; }
+    if (bitten(S, p)) continue;
     if (p.cd > 0) p.cd--;
     let tb = null, best = Infinity, td = 0;
     if (p.cd === 0) for (const b of S.bugs) {

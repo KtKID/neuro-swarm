@@ -7,7 +7,7 @@ export const SIM = {
     baseSpeed: 1.7, steerLerp: 0.25, jitter: 0.6,
     formBase: 14, formPerSqrt: 7, formSpin: 0.004,
     followDist: 30, followMax: 1,
-    chargeRange: 100, chargeFollowDist: 25, chargeFollowMax: 1.6,
+    chargeRange: 100, chargeRing: 2, chargeDepth: 12, siegeFill: 1.2, chargeFollowDist: 25, chargeFollowMax: 1.6,
     strayExtra: 110, strayPull: 2.5, straySpeed: 2.6, keepUp: 1.15, strayBoost: 1.3,
     foodSense: 55, foodPull: 1.2, eatDist: 5,
   },
@@ -40,6 +40,7 @@ export const SIM = {
     senseR: 140, catchR: 8, catchBase: 0.6, shellRelief: 0.4,
     flyerPreference: 1.0, flyerCatch: 0.6, maxCatch: 0.95,
     cdHit: 90, cdMiss: 4, speed: 2.9, wander: 0.4,
+    hp: 5, biteReach: 9, queenBiteMul: 1, respawn: 900, drops: 4, spawnMinX: 0,
   },
   brain: {
     hidden: 6, initHidden: 0.8, initOut: 0.25,

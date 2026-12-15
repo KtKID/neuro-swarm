@@ -53,9 +53,11 @@ export function createRenderer(canvas, S) {
 
   // wasps
   const wingMesh = inst(new THREE.ShapeGeometry([ell(-0.1, 0.55, 0.45, 0.28), ell(-0.1, -0.55, 0.45, 0.28)]), mat(VIS.wasp.wing, 0.75), 64, TOP + 1);
-  const waspBody = inst(new THREE.ShapeGeometry([ell(0.55, 0, 0.32, 0.3), ell(-0.35, 0, 0.6, 0.36)]), mat(VIS.wasp.body), 64, TOP + 2);
+  const waspBody = inst(new THREE.ShapeGeometry([ell(0.55, 0, 0.32, 0.3), ell(-0.35, 0, 0.6, 0.36)]), mat(0xffffff), 64, TOP + 2);   // colour per instance (flashes when bitten)
   const stripeShapes = [-0.15, -0.5].map(x => [[x - 0.07, -0.34], [x + 0.07, -0.34], [x + 0.07, 0.34], [x - 0.07, 0.34]]);
   const stripeMesh = inst(shapeGeo([...stripeShapes, [[-0.9, 0.08], [-1.3, 0], [-0.9, -0.08]]]), mat(VIS.wasp.stripe), 64, TOP + 3);
+  const waspBarBg = inst(new THREE.PlaneGeometry(1, 1), mat(VIS.boss.hpBg, 0.55), 64, TOP + 30);
+  const waspBarFg = inst(new THREE.PlaneGeometry(1, 1), mat(VIS.wasp.bar), 64, TOP + 31);
 
   // ---- bosses: built from a few looks in vis.js
   const bossViews = new Map();
@@ -74,7 +76,7 @@ export function createRenderer(canvas, S) {
     const bodyGeo = L.look === 'rock'
       ? shapeGeo([[[1, 0], [0.6, 0.85], [-0.2, 1], [-0.95, 0.5], [-0.9, -0.45], [-0.15, -1], [0.7, -0.8]]])
       : new THREE.CircleGeometry(1, 32);
-    const b = bpart(grp, bodyGeo, L.body, o + 1); b.scale.set(body[0], body[1], 1);
+    const b = bpart(grp, bodyGeo, L.body, o + 1); b.scale.set(body[0], body[1], 1); grp.userData.body = b;
     for (let i = 0; i < 6; i++) { const sp = bpart(grp, new THREE.CircleGeometry(0.15, 10), L.spot, o + 2); const a = i * TAU / 6; sp.position.set(Math.cos(a) * 0.5 * body[0] - 0.1, Math.sin(a) * 0.5 * body[1], 0); }
     if (L.look === 'beetle') { const line = bpart(grp, new THREE.PlaneGeometry(1.1, 0.05), 0x1b0f0a, o + 2); line.position.set(-0.45, 0, 0); }
     const ey = L.look === 'wide' ? 0.45 : 0.3 * body[1], er = L.look === 'wide' ? 0.28 : 0.18, ex = L.look === 'long' || L.look === 'fish' ? 0.85 : 0.45;
@@ -109,12 +111,12 @@ export function createRenderer(canvas, S) {
     f.m.material.color.set(col); f.x = x; f.y = y; f.r = r; f.t = f.life = life; f.m.visible = true;
   };
 
-  const dummy = new THREE.Object3D(), col = new THREE.Color(), cHurt = new THREE.Color(VIS.queen.hurt);
+  const dummy = new THREE.Object3D(), col = new THREE.Color(), cHurt = new THREE.Color(VIS.queen.hurt), flashColor = new THREE.Color(VIS.hit.flash);
   const setInst = (im, i, x, y, a, sx, sy) => { dummy.position.set(x, y, 0); dummy.rotation.set(0, 0, a); dummy.scale.set(sx, sy, 1); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); };
   const recs = [], counts = {};
   // place one bug's parts at instance slots; returns nothing, bumps counts[part]
-  function drawBug(g, x, y, a, s, phase, hurt) {
-    const n = bugLayout(g, recs, phase), ca = Math.cos(a), sa = Math.sin(a);
+  function drawBug(g, x, y, a, s, phase, hurt, bite = 0) {
+    const n = bugLayout(g, recs, phase, bite), ca = Math.cos(a), sa = Math.sin(a);
     for (let i = 0; i < n; i++) {
       const r = recs[i], im = parts[r.part], k = counts[r.part]++;
       setInst(im, k, x + (r.x * ca - r.y * sa) * s, y + (r.x * sa + r.y * ca) * s, a, r.sx * s, r.sy * s);
@@ -138,7 +140,16 @@ export function createRenderer(canvas, S) {
     const n = Math.min(BUGMAX, n0), B = V.bug;
     for (let i = 0; i < n; i++) {
       const b = S.bugs[i], s = B.base * (1 + b.g.size * B.sizeGrow);
-      drawBug(b.g, b.x, b.y, b.a, s, frame + i * 1.7, false);
+      if (b.biteAt !== undefined && S.t - b.biteAt <= B.bite.recent) {
+        // biting: face the target, lunge in and out, snap the jaws; every few frames a spark where it hits
+        const a = Math.atan2(b.biteY - b.y, b.biteX - b.x), snap = Math.abs(Math.sin(frame * B.bite.speed + i));
+        const lx = b.x + Math.cos(a) * snap * B.bite.lunge * s, ly = b.y + Math.sin(a) * snap * B.bite.lunge * s;
+        drawBug(b.g, lx, ly, a, s, frame + i * 1.7, false, snap);
+        if ((frame + i) % V.hit.sparkEvery === 0 && snap > 0.8) {
+          const H = V.hit, hx = lx + Math.cos(a) * s * 1.4, hy = ly + Math.sin(a) * s * 1.4;
+          R.burst(hx, hy, H.sparkR, H.sparks[(frame + i) % H.sparks.length], H.sparkLife);
+        }
+      } else drawBug(b.g, b.x, b.y, b.a, s, frame + i * 1.7, false);
       if (b.elite) setInst(eliteMesh, ne++, b.x, b.y, 0, s, s);
     }
     // queen = the swarm's average genome, drawn big
@@ -163,8 +174,20 @@ export function createRenderer(canvas, S) {
     foodMesh.count = fn; foodMesh.instanceMatrix.needsUpdate = true; foodMesh.instanceColor.needsUpdate = true;
 
     // wasps
-    S.wasps.forEach((p, i) => { for (const m of [wingMesh, waspBody, stripeMesh]) setInst(m, i, p.x, p.y, p.a, V.wasp.scale, V.wasp.scale * (m === wingMesh ? 0.7 + 0.3 * Math.abs(Math.sin(frame * 1.3 + i)) : 1)); });
-    for (const m of [wingMesh, waspBody, stripeMesh]) { m.count = S.wasps.length; m.instanceMatrix.needsUpdate = true; }
+    let nw = 0;
+    const WV = V.wasp;
+    for (const p of S.wasps) {
+      if (p.dead) continue;
+      for (const m of [wingMesh, waspBody, stripeMesh]) setInst(m, nw, p.x, p.y, p.a, WV.scale, WV.scale * (m === wingMesh ? 0.7 + 0.3 * Math.abs(Math.sin(frame * 1.3 + nw)) : 1));
+      const hurt = p.hitAt !== undefined && S.t - p.hitAt < V.hit.flashFrames;
+      col.setHex(WV.body); if (hurt) col.lerp(new THREE.Color(WV.hurt), V.hit.flashAmt); waspBody.setColorAt(nw, col);
+      const fr = Math.max(0, p.hp / p.maxHp), by = p.y + WV.barGap;
+      setInst(waspBarBg, nw, p.x, by, 0, WV.barW, WV.barH);
+      setInst(waspBarFg, nw, p.x - WV.barW / 2 * (1 - fr), by, 0, WV.barW * fr + 0.001, WV.barH);
+      nw++;
+    }
+    for (const m of [wingMesh, waspBody, stripeMesh, waspBarBg, waspBarFg]) { m.count = nw; m.instanceMatrix.needsUpdate = true; }
+    waspBody.instanceColor.needsUpdate = true;
 
     // bosses
     const BK = S.cfg.bosses;
@@ -177,6 +200,8 @@ export function createRenderer(canvas, S) {
       let sc = m.r * wob;
       if (wind) { const k = Math.max(0, Math.min(1, (BK.warnFrames - m.cd) / BK.warnFrames)); sc *= 1 + k * L.windGrow; }
       v.grp.position.set(m.x, m.y, 0); v.grp.scale.set(sc, sc, 1);
+      const flash = m.bit > 0 ? V.hit.flashAmt * Math.abs(Math.sin(frame * V.bug.bite.speed)) * Math.min(1, m.bit / V.wobbleBiters) : 0;
+      v.grp.userData.body.material.color.setHex(L.body).lerp(flashColor, flash);
       if (v.grp.userData.aura) { const k = (m.r + KD.auraR) / m.r; v.grp.userData.aura.scale.set(k, k, 1); }
       v.grp.rotation.z = KD.move === 'static' ? 0 : L.look === 'wide' ? Math.atan2(q.y - m.y, q.x - m.x) : m.a;
       if (wind) { const R2 = m.r + BK.attackReach * (m.lord ? BK.lord.reachMul : 1); v.ring.position.set(m.x, m.y, 0); v.ring.scale.set(R2, R2, 1); v.ring.material.opacity = V.ringAlpha[0] + V.ringAlpha[1] * Math.abs(Math.sin(frame * V.ringPulse)); }

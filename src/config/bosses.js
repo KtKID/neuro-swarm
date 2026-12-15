@@ -4,7 +4,7 @@
 //   saves:  [trait, mul] pairs; each gives a hit bug an independent chance to shrug the hit off
 export const BOSS_KINDS = {
   beetle: { name: '草原甲虫', move: 'wander', attack: 'burst', period: 170, saves: [['shell', 0.5], ['wing', 0.6]], queenDmg: 7, speed: 0.35 },
-  frost:  { name: '霜鬃兽',   move: 'static', attack: 'aura',  auraR: 70, auraKill: 0.002, queenAura: 0.08, saves: [] },
+  frost:  { name: '霜鬃兽',   move: 'static', attack: 'aura',  auraR: 70, auraKill: 0.0008, queenAura: 0.08, saves: [] },
   frog:   { name: '沼泽巨蛙', move: 'hunt',   attack: 'burst', period: 140, saves: [['spd', 0.5]], queenDmg: 8, speed: 0.7, huntR: 240 },
   golem:  { name: '岩甲兽',   move: 'static', attack: 'burst', period: 180, saves: [['shell', 0.6], ['wing', 0.7]], queenDmg: 10, touch: true },
   lizard: { name: '熔岩蜥',   move: 'wander', attack: 'burst', period: 150, saves: [['heat', 0.7]], queenDmg: 9, speed: 0.5 },
@@ -14,11 +14,11 @@ export const BOSS_KINDS = {
 // Shared boss numbers. Minors respawn stronger; the lord is the level's goal.
 export const BOSSES = {
   minorsPerLevel: 2, startR: 34, baseR: 30, rPerLvl: 3, rMaxBonus: 20,
-  hpBase: 60, hpPerLvl: 40, hpPerLayer: 0.8, firstCd: 120, respawn: 300, lvlMul: 0.2,
-  biteReach: 16, biteDmgBase: 0.01, biteDmgJaw: 0.06, biteSizeBase: 0.6, biteDmgMul: 1,
+  hpBase: 60, hpPerLvl: 40, hpPerLayer: 1.1, firstCd: 120, respawn: 300, lvlMul: 0.2,
+  biteReach: 16, biteSpacing: 6, biteDmgBase: 0.01, biteDmgJaw: 0.06, biteSizeBase: 0.6, biteDmgMul: 1,
   biteEnergyBase: 0.01, biteEnergyJaw: 0.03,
   dropBase: 30, dropPerLvl: 10, dropSpread: 1.8,
-  warnFrames: 30, attackReach: 50, hitFrac: 0.35, minWarned: 3, queenHurtFrames: 12,
+  warnFrames: 30, attackReach: 50, hitFrac: 0.25, minWarned: 3, queenHurtFrames: 12,
   wanderTurn: 0.2, windSlow: 0.2,
   minorArea: [-0.2, 0.9, 0.85],   // minors spawn in x ∈ [a, b] × halfW, |y| < c × halfH
   waterJitter: 30,

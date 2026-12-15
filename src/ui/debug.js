@@ -26,7 +26,7 @@ export function createDebug(S, R, H) {
     sec.push(['总览', kv([['关卡', `第 ${S.camp.layer + 1} 层 · ${S.level.zone.name}（${S.level.zoneKey}）· 难度 ×${S.level.diff.toFixed(2)}`], ['帧 / FPS', `${S.t} / ${H.fps.toFixed(0)}`],
       ['虫数 / 上限', `${S.bugs.length} / ${C.swarm.cap}`], ['队形半径', S.formR.toFixed(0)], ['平均能量', f2(S.avgEnergy)], ['出生 / 每分钟', `${S.counters.births} / ${rate.births}`],
       ['精英 / 晋升过 / 死掉的精英', `${S.eliteCount} / ${S.counters.promoted} / ${S.counters.eliteDeaths}`], ['记忆库 / 继承过', `${S.memory.length} / ${S.counters.inherited}`], ['保底补虫', S.counters.rescued],
-      ['分裂阈值（平均基因）', f2(splitThreshold(C, S.avg))], ['冲锋中', S.charge ? '是' : '否']])]);
+      ['分裂阈值（平均基因）', f2(splitThreshold(C, S.avg))], ['围攻中', S.chargeTarget ? esc(S.chargeTarget.name) : '否']])]);
     sec.push(['基因（平均 / 最小 / 最大 / 祖先 / 维持系数）', table(['结构', '平均', '最小', '最大', '祖先', '维持'], TRAIT_KEYS.map(k => [T()[k].name, f2(S.avg[k]), f2(S.range.lo[k]), f2(S.range.hi[k]), f2(T()[k].ancestor), f2(T()[k].upkeep)]))]);
     sec.push(['本能（行为测出来的数）', table(['本能', '数值', '状态', '含义'], INSTINCTS.map(I => [I.name, f2(S.inst[I.key]), I.on(S.inst) ? '<span class="hot">已学会</span>' : '—', I.desc]))
       + `<p class="note">巨兽附近推力：平静 ${f2(S.inst.calm)} · 蓄力 ${f2(S.inst.wind)} · 躲开率 ${(S.inst.dodgeRate * 100).toFixed(0)}%</p>`]);
@@ -38,7 +38,7 @@ export function createDebug(S, R, H) {
       + table(['属性', '公式', '值'], queenFormulas(C, S.avg))]);
     sec.push(['巨兽', table(['名称', '等级', '血量', '冷却', '咬它', '命中/预警/躲开', '位置'], S.mons.map(m => [
       esc(m.name), m.lvl, m.dead ? `复活 ${m.dead}` : `${m.hp.toFixed(0)}/${m.maxHp.toFixed(0)}`, m.cd ?? '—', m.bit, `${m.lastHits}/${m.lastWarned}/${m.lastDodged}`, `${m.x.toFixed(0)}, ${m.y.toFixed(0)}`]))]);
-    if (S.wasps.length) sec.push(['黄蜂', table(['#', '状态', '冷却', '击杀'], S.wasps.map((p, i) => [i + 1, p.state, p.cd, p.kills]))]);
+    if (S.wasps.length) sec.push([`黄蜂（本层被咬死 ${S.counters.waspKills || 0} 只）`, table(['#', '状态', '血量', '冷却', '咬死虫'], S.wasps.map((p, i) => [i + 1, p.state, p.dead ? `复活 ${p.dead}` : `${p.hp.toFixed(1)}/${p.maxHp}`, p.cd, p.kills]))]);
     sec.push(['本局', kv([['已选强化', S.camp.buffs.map(b => esc(b.name)).join('、') || '无'], ['去过', S.camp.visited.join('、')], ['重来次数', S.runStats.retries]])]);
     return sec.map(([t, h]) => `<section><h4>${t}</h4>${h}</section>`).join('');
   }

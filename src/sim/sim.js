@@ -58,7 +58,12 @@ export function createSim(baseCfg = cloneCfg(DEFAULTS)) {
     S.F.buildGrid();
     const q = S.queen, SW = S.cfg.swarm;
     S.qSpeed = queenStats(S.cfg, S.avg).speed;
-    S.charge = S.mons.some(m => m.dead === 0 && dist(m.x, m.y, q.x, q.y) < m.r + SW.chargeRange);
+    S.chargeTarget = null;
+    for (const m of S.mons) if (m.dead === 0 && dist(m.x, m.y, q.x, q.y) < m.r + SW.chargeRange && (!S.chargeTarget || dist(m.x, m.y, q.x, q.y) < dist(S.chargeTarget.x, S.chargeTarget.y, q.x, q.y))) S.chargeTarget = m;
+    S.charge = !!S.chargeTarget;
+    // only as many bugs as fit around its edge join the siege; the rest stay with the queen
+    const ct = S.chargeTarget, BK = S.cfg.bosses;
+    S.siegeShare = ct ? Math.min(1, Math.floor(Math.PI * 2 * (ct.r + BK.biteReach) / BK.biteSpacing) * SW.siegeFill / Math.max(1, S.bugs.length)) : 0;
     const born = stepBugs(S);
     stepWasps(S);
     stepBosses(S);
