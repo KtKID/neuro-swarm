@@ -13,6 +13,11 @@ export function biteDamage(C, b) {
 // Remember what a bug is biting this frame, for the bite animation.
 export function markBite(S, b, tx, ty) { b.biteAt = S.t; b.biteX = tx; b.biteY = ty; }
 
+// Gate: some bosses can only be fought by bugs whose gene reaches a threshold. Everyone else is held at the ring.
+export const gateOf = (C, m) => C.bossKinds[m.kind].gate || null;
+export const canEngage = (C, m, b) => { const gt = gateOf(C, m); return !gt || b.g[gt.trait] >= gt.min; };
+export const gateRadius = (C, m) => m.r + C.bossKinds[m.kind].auraR;
+
 export function lifespan(C, g) {
   const SW = C.swarm, G = C.genes;
   return (SW.lifeMin + rnd() * SW.lifeRand) * (1 + g.life * G.lifeGeneMul) * (1 - g.fecund * G.fecundLifeCut);
@@ -67,12 +72,13 @@ export function stepBugs(S) {
   const n = S.bugs.length, R = SW.formBase + SW.formPerSqrt * Math.sqrt(n), born = [];
   const inp = new Array(7);
   S.formR = R;
+  const gated = S.mons.filter(m => !m.dead && C.bossKinds[m.kind].gate);
   for (const b of S.bugs) {
     const g = b.g; b.age++;
     // 1. follow the queen: the player's command. When she charges a monster, the formation wraps around it
     //    (the attack order); whether a bug holds its ground during a wind-up is still up to its brain.
     b.oa += SW.formSpin;
-    const ct = S.chargeTarget && b.u < S.siegeShare ? S.chargeTarget : null, cx = ct ? ct.x : tx, cy = ct ? ct.y : ty;
+    const ct = S.chargeTarget && b.u < S.siegeShare && canEngage(C, S.chargeTarget, b) ? S.chargeTarget : null, cx = ct ? ct.x : tx, cy = ct ? ct.y : ty;
     const slot = ct ? ct.r + SW.chargeRing + b.or * SW.chargeDepth : b.or * R;
     const gx = cx + Math.cos(b.oa) * slot - b.x, gy = cy + Math.sin(b.oa) * slot - b.y;
     const gl = Math.hypot(gx, gy) || 1;
@@ -83,7 +89,9 @@ export function stepBugs(S) {
     if (stray) { w = SW.strayPull; sp = Math.max(SW.straySpeed, S.qSpeed * SW.keepUp * SW.strayBoost); }
     let dx = gx / gl * w, dy = gy / gl * w;
     // 2. eat nearby food (its worth depends on the genome: nuts need jaws, algae needs swimming...)
-    const fi = stray ? -1 : S.F.nearest(b.x, b.y, SW.foodSense);
+    // food behind a gate this bug can't pass doesn't count: it won't push against the ring for nothing
+    const skip = gated.length ? f => gated.some(m => !canEngage(C, m, b) && Math.hypot(f.x - m.x, f.y - m.y) < gateRadius(C, m)) : null;
+    const fi = stray ? -1 : S.F.nearest(b.x, b.y, SW.foodSense, skip);
     if (fi >= 0) {
       const f = S.food[fi], fx = f.x - b.x, fy = f.y - b.y, fl = Math.hypot(fx, fy) || 1;
       dx += fx / fl * SW.foodPull; dy += fy / fl * SW.foodPull;
@@ -118,6 +126,11 @@ export function stepBugs(S) {
     const dl = Math.hypot(dx, dy) || 1;
     b.vx += (dx / dl * sp - b.vx) * SW.steerLerp; b.vy += (dy / dl * sp - b.vy) * SW.steerLerp;
     b.x = clamp(b.x + b.vx, -W.halfW, W.halfW); b.y = clamp(b.y + b.vy, -W.halfH, W.halfH);
+    for (const m of S.mons) {
+      if (m.dead || canEngage(C, m, b)) continue;
+      const R0 = gateRadius(C, m), dx = b.x - m.x, dy = b.y - m.y, d = Math.hypot(dx, dy);
+      if (d < R0) { const k = R0 / (d || 1); b.x = m.x + dx * k; b.y = m.y + dy * k; }
+    }
     if (b.vx || b.vy) b.a = Math.atan2(b.vy, b.vx);
     b.zone = patch ? patch.type : 'land';
     // 5. energy: every trait costs upkeep; the zone and the ground add their own dangers
@@ -129,7 +142,11 @@ export function stepBugs(S) {
       up += f * g[k];
     }
     let cost = G.baseCost + G.upkeep * up + B.sprintCost * out[OUT.sprint];
-    if (zone.hazard === 'cold') cost += H.cold.drain * (1 - g.fur) ** 2 * (1 - H.cold.sizeRelief * g.size) * (1 + g.heat * H.cold.heatPenalty);
+    if (zone.hazard === 'cold') {
+      const chill = (1 - H.cold.sizeRelief * g.size) * (1 + g.heat * H.cold.heatPenalty);
+      cost += H.cold.drain * (1 - g.fur) ** 2 * chill;
+      if (rnd() < H.cold.freeze * (1 - g.fur) ** 3 * chill) { b.dead = 'frost'; S.events.push({ type: 'freeze', x: b.x, y: b.y }); }
+    }
     if (zone.hazard === 'heat') cost += H.heat.drain * (1 - g.heat) ** 2 * (1 + g.fur * H.heat.furPenalty);
     if (zone.hazard === 'ambush' && rnd() < H.ambush.rate * (1 - g.spd) ** 2) { b.dead = 'ambush'; S.events.push({ type: 'ambush', x: b.x, y: b.y }); }
     if (zone.hazard === 'crush' && rnd() < H.crush.rate * (1 - g.shell) ** 2 * (1 - g.wing * H.crush.wingRelief)) { b.dead = 'crush'; S.events.push({ type: 'crush', x: b.x, y: b.y }); }

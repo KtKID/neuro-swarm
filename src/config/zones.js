@@ -10,7 +10,7 @@ export const ZONES = {
   ice: {
     name: '冰原', blurb: '处处寒冷，没毛的会被冻死；冰晶很补', hazard: 'cold',
     terrain: [{ type: 'water', count: 3, r: [50, 90] }],
-    food: [{ kind: 'ice', cap: 480 }, { kind: 'grass', cap: 120 }],
+    food: [{ kind: 'ice', cap: 400 }, { kind: 'ice', cap: 160, where: 'gate' }, { kind: 'grass', cap: 120 }],   // the best ice grows inside the frost rings
     wasps: 0, boss: 'frost', favors: ['fur', 'size'],
   },
   swamp: {

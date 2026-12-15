@@ -69,6 +69,7 @@ export function createRenderer(canvas, S) {
     if (L.look === 'spiky') {
       for (let i = 0; i < 10; i++) { const sp = bpart(grp, shapeGeo([[[0.85, -0.16], [1.35, 0], [0.85, 0.16]]]), L.spike, o); sp.rotation.z = i * TAU / 10; }
       grp.userData.aura = bpart(grp, new THREE.CircleGeometry(1, 40), L.aura, 1, L.auraAlpha);
+      grp.userData.auraEdge = bpart(grp, new THREE.RingGeometry(0.97, 1, 64), L.auraEdge, 2, L.auraEdgeAlpha);   // the gate line
     }
     if (L.look === 'long') { bpart(grp, shapeGeo([[[-1.1, 0.25], [-2.1, 0], [-1.1, -0.25]]]), L.body, o); for (const [x, s] of [[0.6, 1], [0.6, -1], [-0.6, 1], [-0.6, -1]]) bpart(grp, shapeGeo([[[x - 0.12, 0.4 * s], [x + 0.25, 0.95 * s], [x + 0.12, 0.4 * s]]]), L.body, o); }
     if (L.look === 'fish') { bpart(grp, shapeGeo([[[-1.1, 0], [-1.8, 0.6], [-1.6, 0], [-1.8, -0.6]]]), L.fin, o); bpart(grp, shapeGeo([[[-0.3, 0.45], [0.2, 0.85], [0.4, 0.45]], [[-0.3, -0.45], [0.2, -0.85], [0.4, -0.45]]]), L.fin, o); }
@@ -202,7 +203,7 @@ export function createRenderer(canvas, S) {
       v.grp.position.set(m.x, m.y, 0); v.grp.scale.set(sc, sc, 1);
       const flash = m.bit > 0 ? V.hit.flashAmt * Math.abs(Math.sin(frame * V.bug.bite.speed)) * Math.min(1, m.bit / V.wobbleBiters) : 0;
       v.grp.userData.body.material.color.setHex(L.body).lerp(flashColor, flash);
-      if (v.grp.userData.aura) { const k = (m.r + KD.auraR) / m.r; v.grp.userData.aura.scale.set(k, k, 1); }
+      if (v.grp.userData.aura) { const k = (m.r + KD.auraR) / m.r; v.grp.userData.aura.scale.set(k, k, 1); v.grp.userData.auraEdge.scale.set(k, k, 1); }
       v.grp.rotation.z = KD.move === 'static' ? 0 : L.look === 'wide' ? Math.atan2(q.y - m.y, q.x - m.x) : m.a;
       if (wind) { const R2 = m.r + BK.attackReach * (m.lord ? BK.lord.reachMul : 1); v.ring.position.set(m.x, m.y, 0); v.ring.scale.set(R2, R2, 1); v.ring.material.opacity = V.ringAlpha[0] + V.ringAlpha[1] * Math.abs(Math.sin(frame * V.ringPulse)); }
       const fr = Math.max(0, m.hp / m.maxHp), bh = m.lord ? BV.barH * 1.6 : BV.barH;

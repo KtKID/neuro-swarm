@@ -4,7 +4,9 @@
 //   saves:  [trait, mul] pairs; each gives a hit bug an independent chance to shrug the hit off
 export const BOSS_KINDS = {
   beetle: { name: '草原甲虫', move: 'wander', attack: 'burst', period: 170, saves: [['shell', 0.5], ['wing', 0.6]], queenDmg: 7, speed: 0.35 },
-  frost:  { name: '霜鬃兽',   move: 'static', attack: 'aura',  auraR: 70, auraKill: 0.0008, queenAura: 0.08, saves: [] },
+  // gate: only bugs whose gene reaches `min` can enter the ring (body + auraR) and bite; the rest are held at its edge.
+  frost:  { name: '霜鬃兽',   move: 'static', attack: 'aura',  auraR: 70, auraKill: 0, queenAura: 0.08, saves: [],
+            gate: { trait: 'fur', min: 0.4, ring: '寒气圈', verb: '进圈' } },
   frog:   { name: '沼泽巨蛙', move: 'hunt',   attack: 'burst', period: 140, saves: [['spd', 0.5]], queenDmg: 8, speed: 0.7, huntR: 240 },
   golem:  { name: '岩甲兽',   move: 'static', attack: 'burst', period: 180, saves: [['shell', 0.6], ['wing', 0.7]], queenDmg: 10, touch: true },
   lizard: { name: '熔岩蜥',   move: 'wander', attack: 'burst', period: 150, saves: [['heat', 0.7]], queenDmg: 9, speed: 0.5 },

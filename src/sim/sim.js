@@ -5,7 +5,7 @@ import { dist, rnd, pick } from './util.js';
 import { buildTerrain, terrainAt } from './terrain.js';
 import { createFood } from './food.js';
 import { queenStats, moveQueen, stepQueen } from './queen.js';
-import { newBug, mutantOf, stepBugs, cullAndRescue } from './bugs.js';
+import { newBug, mutantOf, stepBugs, cullAndRescue, canEngage } from './bugs.js';
 import { spawnWasps, stepWasps } from './wasps.js';
 import { spawnBosses, stepBosses, isWarn } from './bosses.js';
 import { average, installMetrics, updateMetrics, emptyAcc, freshInstincts } from './metrics.js';
@@ -33,9 +33,9 @@ export function createSim(baseCfg = cloneCfg(DEFAULTS)) {
     });
     S.queen = { x: S.level.start.x, y: 0, hp: 1, maxHp: 1, hurt: 0, a: 0, lastDmg: {}, inTerrain: null };
     S.terrain = buildTerrain(S, zone);
+    spawnBosses(S);   // before food: some food grows inside bosses' rings
     S.F = createFood(S); S.F.fillStart();
     spawnWasps(S, zone.wasps);
-    spawnBosses(S);
     const SW = C.swarm, at = () => [S.level.start.x + (rnd() - 0.5) * SW.startSpread, (rnd() - 0.5) * SW.startSpread];
     for (const c of carry) {
       const [x, y] = at(), b = newBug(S, x, y, c.g, c.gen, SW.startEnergy, c.w);
@@ -63,7 +63,8 @@ export function createSim(baseCfg = cloneCfg(DEFAULTS)) {
     S.charge = !!S.chargeTarget;
     // only as many bugs as fit around its edge join the siege; the rest stay with the queen
     const ct = S.chargeTarget, BK = S.cfg.bosses;
-    S.siegeShare = ct ? Math.min(1, Math.floor(Math.PI * 2 * (ct.r + BK.biteReach) / BK.biteSpacing) * SW.siegeFill / Math.max(1, S.bugs.length)) : 0;
+    const able = ct ? S.bugs.reduce((n, b) => n + (canEngage(S.cfg, ct, b) ? 1 : 0), 0) : 0;
+    S.siegeShare = ct ? Math.min(1, Math.floor(Math.PI * 2 * (ct.r + BK.biteReach) / BK.biteSpacing) * SW.siegeFill / Math.max(1, able)) : 0;
     const born = stepBugs(S);
     stepWasps(S);
     stepBosses(S);

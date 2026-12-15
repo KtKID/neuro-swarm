@@ -1,6 +1,7 @@
 // Swarm-level statistics: average genome, learned instincts (read from what brains actually do),
 // elites, death causes, and the toasts these trigger.
 import { TRAIT_KEYS } from '../config/index.js';
+import { canEngage, biteDamage } from './bugs.js';
 
 export function average(S) {
   const n = S.bugs.length || 1, o = {}, lo = {}, hi = {};
@@ -58,6 +59,15 @@ export function updateMetrics(S) {
     for (const b of S.bugs) { e += b.e; if (b.elite) { el++; life += b.life - b.age; } }
     S.avgEnergy = e / (S.bugs.length || 1); S.eliteCount = el; S.eliteLifeLeft = el ? life / el : 0;
     updateInstincts(S);
+    // the lord's gate and the swarm's real attack against it (bugs that can engage × their bite, capped by its edge)
+    const L = S.lord;
+    if (L) {
+      const K = S.cfg.bosses, able = S.bugs.filter(b => canEngage(S.cfg, L, b)), cap = Math.floor(2 * Math.PI * (L.r + K.biteReach) / K.biteSpacing);
+      const per = able.length ? able.reduce((s, b) => s + biteDamage(S.cfg, b), 0) / able.length : 0;
+      S.gate = { able: able.length, share: able.length / (S.bugs.length || 1), per, dps: Math.min(able.length, cap) * per * 60, cap };
+      const st = S.flags.gateStep || 0, steps = S.cfg.metrics.gateSteps;
+      if (st < steps.length && S.gate.share >= steps[st] && S.cfg.bossKinds[L.kind].gate) { S.flags.gateStep = st + 1; S.events.push({ type: 'gate', share: steps[st] }); }
+    }
     for (const k of TRAIT_KEYS) M.mutTh.forEach((th, lv) => {
       const key = k + lv;
       if (!S.flags[key] && S.avg[k] > th) { S.flags[key] = true; S.events.push({ type: 'mut', trait: k, name: S.cfg.traits[k].mut[lv] }); }

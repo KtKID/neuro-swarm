@@ -5,7 +5,8 @@ import { VIS, drawBug2D, grownParts } from '../render/vis.js';
 
 export const UI = {
   refreshEvery: 15, toastMs: 2800, toastMax: 3, edgeMargin: 34, portraitScale: 34,
-  hpLabelGap: 2,                 // world units between a bar and its number
+  hpLabelGap: 2, gateReady: 0.3,   // goal text says "ready to fight" once this share can pass the lord's gate
+                  // world units between a bar and its number
   dmgEvery: 20, dmgMin: 0.5, dmgMs: 900, dmgMax: 40,   // floating damage numbers: how often, smallest shown, how long, how many at once
 };
 export const $ = id => document.getElementById(id);
@@ -26,6 +27,7 @@ const TOASTS = {
   levelClear: (S, e) => [`击败 ${e.name}！`, 'kill'],
   kill: (S, e) => (e.lord ? null : [`吞掉了 ${e.name}（${e.lvl} 级）`, 'kill']),
   firstElite: () => ['第一只精英诞生了（金圈）', ''],
+  gate: (S, e) => { const gt = S.cfg.bossKinds[S.lord.kind].gate; return [`${Math.round(e.share * 100)}% 的虫${S.cfg.traits[gt.trait].name}够了，能冲进${gt.ring}`, '']; },
   waspKill: S => (S.counters.waspKills === 1 || S.counters.waspKills % 5 === 0 ? [`咬死了黄蜂（本层第 ${S.counters.waspKills} 只）`, 'kill'] : null),
   learnDodge: () => ['虫群学会了躲闪！', ''], forgetDodge: () => ['虫群忘了怎么躲闪', 'warn'],
   brave: () => ['虫群敢贴近巨兽了', ''], afraid: () => ['虫群开始怕巨兽', 'warn'],
@@ -61,6 +63,9 @@ export function createHud(S, R) {
     const favor = z.favors.map(t => T()[t].name).join('、');
     if (S.camp.state !== 'play') return ['', ''];
     if (S.bugs.length < 60) return ['先把虫群养大', `四处走动吃东西，吃光的地方要过一阵才长回来。这里适合进化：${favor}`];
+    const gate = K.gate, g = S.gate;
+    if (gate && g && g.share < UI.gateReady) return [`让虫群长出${T()[gate.trait].name}`, `能${gate.verb}的虫只有 ${Math.round(g.share * 100)}%，到 ${Math.round(UI.gateReady * 100)}% 再打。在${gate.ring}外到处吃，环境会淘汰${T()[gate.trait].name}低的虫。`];
+    if (gate) return [`打败 ${lord.name}`, `跟着金色箭头。虫王站在${gate.ring}外靠近它，够格的虫会自己冲进去咬。`];
     const tip = K.attack === 'aura' ? '它周围有寒气，没毛的虫会冻死' : `看到红圈先把虫王撤出来；${saves ? `${saves}能扛住它的攻击` : '它的攻击躲不掉，只能靠数量'}`;
     return [`打败 ${lord.name}`, `跟着金色箭头。${tip}`];
   }
@@ -97,6 +102,13 @@ export function createHud(S, R) {
     // lord bar
     const lord = S.lord, lb = $('lordbar');
     lb.hidden = !lord || camp.state !== 'play';
+    const g = S.gate, lg = lord && S.cfg.bossKinds[lord.kind].gate;
+    if (lord && g) {
+      const eta = g.dps > 0 ? Math.ceil(Math.max(0, lord.hp) / g.dps) : null;
+      $('lord-gate').innerHTML = (lg
+        ? `能${lg.verb}（${T()[lg.trait].name} ≥ ${lg.min}）：<b>${Math.round(g.share * 100)}%</b>（${g.able} 只）`
+        : `所有虫都能参战`) + ` · 满围攻 <b>${g.dps.toFixed(1)}/秒</b>` + (eta === null ? ' · <span class="no">现在打不动</span>' : ` · 约 ${eta} 秒`);
+    }
     if (lord) { $('lord-name').textContent = lord.name; $('lord-hp').style.width = Math.max(0, lord.hp / lord.maxHp * 100) + '%'; $('lord-num').textContent = `${Math.max(0, lord.hp).toFixed(0)} / ${lord.maxHp.toFixed(0)}`; }
   }
 

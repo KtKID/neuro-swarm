@@ -47,6 +47,13 @@ export const randomPointIn = (S, where) => {
   const W = S.cfg.world;
   for (let t = 0; t < S.cfg.food.placeTries; t++) {
     let x, y;
+    if (where === 'gate') {   // inside a gated boss's ring (between its body and the ring edge)
+      const gated = S.mons.filter(m => S.cfg.bossKinds[m.kind].gate);
+      if (!gated.length) return null;
+      const m = gated[Math.floor(rnd() * gated.length)], R0 = m.r + S.cfg.bossKinds[m.kind].auraR, a = rnd() * Math.PI * 2;
+      const r = m.r + S.cfg.food.gateInset + rnd() * (R0 - m.r - 2 * S.cfg.food.gateInset);
+      return [m.x + Math.cos(a) * r, m.y + Math.sin(a) * r];
+    }
     if (where === 'water') {
       const water = S.terrain.filter(p => p.type === 'water');
       if (!water.length) return null;

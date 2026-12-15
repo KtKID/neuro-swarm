@@ -1,10 +1,11 @@
 // Headless autoplay: a simple bot player climbs the tower. Prints one line per level and a summary.
-// Usage: node tests/play.js [maxMinutes=40] [label]
+// Usage: node tests/play.js [maxMinutes=40] [label] [startZone]
 import { createSim } from '../src/sim/sim.js';
 import { TRAIT_KEYS } from '../src/config/index.js';
 
 const maxMin = +(process.argv[2] || 40), label = process.argv[3] || '';
 const S = createSim();
+if (process.argv[4]) { S.camp.zoneKey = process.argv[4]; S.loadLevel(process.argv[4], []); }   // optional: start in this zone
 const FPS = 60, GROW = 120, RETREAT_HP = 0.35, HOLD = 1.25;
 let levelT = 0, total = 0, retries = 0, mode = 'grow', peak = 0, entry = 0;
 const lines = [];
@@ -37,6 +38,7 @@ while (total < maxMin * 60 * FPS) {
   }
   const layer = C.layer, zone = C.zoneKey;
   S.step(); levelT++; total++; peak = Math.max(peak, S.bugs.length);
+  if (process.env.TRACE && levelT % 3600 === 0) console.log(`  t=${levelT / 3600}min ${C.zoneKey} n=${S.bugs.length} fur=${S.avg.fur.toFixed(2)} gate=${S.gate ? (S.gate.share * 100).toFixed(0) + '% dps ' + S.gate.dps.toFixed(1) : '-'} lord ${S.lord.hp.toFixed(0)}/${S.lord.maxHp.toFixed(0)} mode=${mode}`);
   for (const e of S.events) {
     if (e.type === 'levelClear') {
       const I = S.inst.state;

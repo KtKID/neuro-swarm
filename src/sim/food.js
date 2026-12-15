@@ -21,7 +21,7 @@ export function createFood(S) {
   // place every growing spot for this level (all start grown)
   F.fillStart = () => {
     for (const s of specs()) for (let i = 0; i < s.cap * S.cfg.food.capMul; i++) {
-      const p = randomPointIn(S, S.cfg.food.where[s.kind] || 'land');
+      const p = randomPointIn(S, s.where || S.cfg.food.where[s.kind] || 'land');
       if (p) F.add(p[0], p[1], s.kind, false);
     }
     F.recount();
@@ -37,12 +37,12 @@ export function createFood(S) {
     F.grid = new Map();
     S.food.forEach((f, i) => { if (f.gone) return; const k = key(f.x, f.y); let c = F.grid.get(k); if (!c) F.grid.set(k, c = []); c.push(i); });
   };
-  F.nearest = (x, y, r) => {
+  F.nearest = (x, y, r, skip) => {
     let best = -1, bd = r * r;
     const cx = (x + GRID_OFFSET) / CELL | 0, cy = (y + GRID_OFFSET) / CELL | 0, span = Math.ceil(r / CELL);
     for (let i = cx - span; i <= cx + span; i++) for (let j = cy - span; j <= cy + span; j++) {
       const c = F.grid.get(i * GRID_ROW + j); if (!c) continue;
-      for (const fi of c) { const f = S.food[fi]; if (f.gone) continue; const dx = f.x - x, dy = f.y - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = fi; } }
+      for (const fi of c) { const f = S.food[fi]; if (f.gone || (skip && skip(f))) continue; const dx = f.x - x, dy = f.y - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = fi; } }
     }
     return best;
   };

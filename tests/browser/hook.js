@@ -35,6 +35,7 @@ wait().then(({ S, M, D, R }) => {
   if (h.get('state') === 'reward') S.camp.onLordKilled(S.lord);
   if (h.get('state') === 'choose') { S.camp.onLordKilled(S.lord); S.camp.pickUpgrade(S.camp.offers.upgrades[0].id); }
   if (h.get('state') === 'dead') S.camp.onQueenDeath();
+  if (h.get('info')) { M.info = true; M.update(true); }
   if (h.get('tab')) { D.setOpen(true); D.setTab(h.get('tab')); }
   const m = S.mons.find(x => !x.lord && !x.dead);
   if (h.get('near') && m) {   // keep chasing it while the page runs, so the screenshot shows the fight

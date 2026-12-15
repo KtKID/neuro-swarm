@@ -19,7 +19,7 @@ export const SIM = {
     lifeSplitAdd: 3,           // extra energy needed to split × 长寿 (the r/K trade-off)
   },
   hazards: {
-    cold: { drain: 0.045, sizeRelief: 0.3, heatPenalty: 0.8, furUpkeepFactor: 0.2 },
+    cold: { drain: 0.07, freeze: 0.0006, sizeRelief: 0.3, heatPenalty: 0.8, furUpkeepFactor: 0.2 },
     heat: { drain: 0.04, furPenalty: 0.8, heatUpkeepFactor: 0.3 },
     ambush: { rate: 0.0008 },
     crush: { rate: 0.0012, wingRelief: 0.7 },
@@ -34,7 +34,7 @@ export const SIM = {
     // [trait, base, per trait]: these foods are only worth much to bugs with the right trait
     traitScale: { nut: ['jaw', 0.15, 1.1], algae: ['swim', 0.2, 1.0], ember: ['heat', 0.15, 1.1] },
     where: { algae: 'water', ember: 'land', grass: 'land', ice: 'land', swamp: 'land', nut: 'land' },
-    valueMul: 1, capMul: 1.8, regrow: 600, regrowRand: 1, placeTries: 12,
+    valueMul: 1, capMul: 1.8, gateInset: 4, regrow: 600, regrowRand: 1, placeTries: 12,
   },
   wasps: {
     senseR: 140, catchR: 8, catchBase: 0.6, shellRelief: 0.4,
@@ -67,6 +67,7 @@ export const SIM = {
     biteMul: 1.5, carryMax: 30, minCarry: 6, newborns: 40,
   },
   metrics: {
+    gateSteps: [0.1, 0.3, 0.6],   // toast when this share of the swarm can pass the lord's gate
     every: 30, minSamples: 30, ema: 0.2, emaDodge: 0.15,
     learnOn: 0.35, learnOff: 0.12, braveOn: 0.3, afraidOn: -0.3, boldReset: 0.1,
     fleeOn: 0.3, fleeOff: 0.1, avoidOn: 0.3, avoidOff: 0.1,

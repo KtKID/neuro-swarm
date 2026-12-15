@@ -3,7 +3,7 @@
 import { rnd, randIn, dist, clamp, shuffleInPlace, TAU } from './util.js';
 import { terrainAt } from './terrain.js';
 import { queenStats } from './queen.js';
-import { addDeeds, biteDamage, markBite } from './bugs.js';
+import { addDeeds, biteDamage, markBite, canEngage } from './bugs.js';
 
 function pointInWater(S) {
   const water = S.terrain.filter(p => p.type === 'water');
@@ -102,7 +102,7 @@ function bitten(S, m) {
     const d = dist(b.x, b.y, m.x, m.y);
     if (d > reach) continue;
     if (auraR && d < auraR && rnd() < KD.auraKill * (1 - b.g.fur) ** 2 * lv * m.dmgMul) { b.dead = 'frost'; continue; }
-    if (d < biteR && biters < maxBiters) {   // biting a boss pays, so there is a reason to stay close between attacks
+    if (d < biteR && biters < maxBiters && canEngage(C, m, b)) {   // biting a boss pays, so there is a reason to stay close between attacks
       biters++;
       const dmg = biteDamage(C, b);
       m.hp -= dmg; m.dmgAcc = (m.dmgAcc || 0) + dmg;

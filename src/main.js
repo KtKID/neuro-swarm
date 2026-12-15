@@ -18,6 +18,8 @@ const D = createDebug(S, R, H);
 
 let fast = false, frame = 0, last = performance.now();
 $('fast').onclick = e => { fast = !fast; e.currentTarget.setAttribute('aria-pressed', fast); };
+$('info').onclick = () => { M.info = !M.info; M.update(true); };
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && M.info) { M.info = false; M.update(true); } });
 $('restart').onclick = () => { if (confirm('放弃这一局，从第 1 层重新开始？')) { S.camp.restartRun(); M.update(true); } };
 
 function loop(now) {

@@ -34,7 +34,7 @@ export const VIS = {
   hit: { sparkEvery: 3, sparkR: 5, sparkLife: 14, sparks: [0xffffff, 0xfff59d, 0xffab91], flash: 0xffffff, flashAmt: 0.45, flashFrames: 6 },
   boss: {
     beetle: { look: 'beetle', body: 0x4e342e, spot: 0x8d6e63, eye: 0xfff3e0, pupil: 0x111111, windGrow: 0.2 },
-    frost: { look: 'spiky', body: 0xb3e5fc, spot: 0xffffff, eye: 0xffffff, pupil: 0x0d47a1, spike: 0xe1f5fe, aura: 0x81d4fa, auraAlpha: 0.18, windGrow: 0 },
+    frost: { look: 'spiky', body: 0xb3e5fc, spot: 0xffffff, eye: 0xffffff, pupil: 0x0d47a1, spike: 0xe1f5fe, aura: 0x81d4fa, auraAlpha: 0.18, auraEdge: 0xe1f5fe, auraEdgeAlpha: 0.7, windGrow: 0 },
     frog: { look: 'wide', body: 0x2e5d32, spot: 0x9c4dcc, eye: 0xfff59d, pupil: 0x111111, mouth: 0x1b3a1d, windGrow: 0.35 },
     golem: { look: 'rock', body: 0x616161, spot: 0x9e9e9e, eye: 0xffab40, pupil: 0x3e2723, windGrow: 0.15 },
     lizard: { look: 'long', body: 0xbf360c, spot: 0xffca28, eye: 0xfff59d, pupil: 0x111111, windGrow: 0.25 },
@@ -44,7 +44,7 @@ export const VIS = {
   camera: { startH: 360, minH: 320, perSqrt: 15, maxH: 900, follow: 0.2, zoomLerp: 0.02 },
   fx: {
     kill: [[130, 0xffd54a, 50], [80, 0xff7043, 35]], lordKill: [[260, 0xffd54a, 80], [180, 0xffffff, 60], [120, 0xff7043, 45]],
-    attack: [[1, 0x8d6e63, 22], [0.6, 0x5d4037, 18]], ambush: [[14, 0xff1744, 18]], waspKill: [[26, 0xffca28, 30], [14, 0xffffff, 20]], crush: [[12, 0x3e2723, 18]], burn: [[10, 0xffa000, 16]],
+    attack: [[1, 0x8d6e63, 22], [0.6, 0x5d4037, 18]], ambush: [[14, 0xff1744, 18]], waspKill: [[26, 0xffca28, 30], [14, 0xffffff, 20]], freeze: [[8, 0xe1f5fe, 16]], crush: [[12, 0x3e2723, 18]], burn: [[10, 0xffa000, 16]],
   },
   fxPool: 260, pickRing: 0x00e5ff, pickRingR: 9, wobbleSpeed: 0.3, wobbleBiters: 5, ringPulse: 0.4, ringAlpha: [0.35, 0.5],
 };
