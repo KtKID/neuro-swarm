@@ -60,9 +60,9 @@ function move(S, m) {
   m.x = nx; m.y = ny;
 }
 
-// The hit is shrugged off if any listed trait saves it.
-const saved = (saves, g) => saves.some(([t, mul]) => rnd() < g[t] * mul);
-const queenFactor = (saves, a) => saves.reduce((f, [t, mul]) => f * (1 - a[t] * mul), 1);
+// A hit bug survives if a listed attribute saves it (chance = attribute × mul); flyers may dodge ground stomps.
+const saved = (KD, at) => (at.fly && KD.flierDodge && rnd() < KD.flierDodge) || KD.saves.some(([a, mul]) => rnd() < at[a] * mul);
+const queenFactor = (KD, at) => KD.saves.reduce((f, [a, mul]) => f * (1 - at[a] * mul), at.fly && KD.flierDodge ? 1 - KD.flierDodge : 1);
 
 function burst(S, m) {
   const C = S.cfg, K = C.bosses, KD = C.bossKinds[m.kind], L = K.lord;
@@ -73,11 +73,11 @@ function burst(S, m) {
   m.cd = Math.round(KD.period * (m.lord ? L.periodMul : 1));
   const near = shuffleInPlace(S.bugs.filter(b => !b.dead && dist(b.x, b.y, m.x, m.y) < R2));
   const hits = Math.ceil(near.length * K.hitFrac);
-  for (let i = 0; i < hits; i++) { const b = near[i]; if (!saved(KD.saves, b.g)) b.dead = 'boss:' + m.kind; }
+  for (let i = 0; i < hits; i++) { const b = near[i]; if (!saved(KD, b.at)) b.dead = 'boss:' + m.kind; }
   const q = S.queen;
   if (dist(q.x, q.y, m.x, m.y) < R2) {
-    const st = queenStats(C, S.avg);
-    q.hp -= KD.queenDmg * lv * (1 - st.armor) * queenFactor(KD.saves, S.avg); q.hurt = K.queenHurtFrames;
+    const st = queenStats(C, S.avgAt);
+    q.hp -= KD.queenDmg * lv * (1 - st.armor) * queenFactor(KD, S.avgAt); q.hurt = K.queenHurtFrames;
   }
   // who was warned and got out in time: their brains go into the queen's memory, and they earn deeds
   let warned = 0, ok = 0;
@@ -107,7 +107,7 @@ function bitten(S, m) {
       const dmg = biteDamage(C, b);
       m.hp -= dmg; m.dmgAcc = (m.dmgAcc || 0) + dmg;
       markBite(S, b, m.x, m.y);
-      b.e += K.biteEnergyBase + b.g.jaw * K.biteEnergyJaw;
+      b.e += dmg * K.biteEnergy;
       b.bitBoss = m.id;
       addDeeds(S, b, E.deedBite);
     }

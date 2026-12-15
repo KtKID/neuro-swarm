@@ -2,10 +2,12 @@
 export const SECTION_LABELS = {
   world: '世界', swarm: '虫群行为', genes: '基因与能量', hazards: '区域危险', terrain: '地形（水、岩浆）',
   food: '食物', wasps: '黄蜂', brain: '小脑子（神经网络）', queen: '虫王', elites: '精英', metrics: '统计与提示',
-  traits: '结构（基因）', zones: '区域', bossKinds: '巨兽种类', bosses: '巨兽通用', campaign: '关卡', unlocks: '领主固定解锁', upgrades: '三选一强化池',
+  traits: '特征', attrs: '属性（= 基础 + 各特征加成）', flight: '飞行', zones: '区域', bossKinds: '巨兽种类', bosses: '巨兽通用', campaign: '关卡', unlocks: '领主固定解锁', upgrades: '三选一强化池',
 };
 
 export const KEY_LABELS = {
+  base: '基础值', from: '各特征每 1.0 加多少', min: '最小', max: '最大', lifeSpread: '寿命随机幅度', carryMinLife: '带过层的精英最少寿命（帧）',
+  flyMul: '会飞的落石倍率', sprintMul: '冲刺 = 移速 ×', speedMul: '虫王移速 = 平均移速 ×', biteMul: '虫王咬合 = 平均攻击 ×', biteEnergy: '每点伤害回能量', flierDodge: '会飞的躲开践踏',
   halfW: '半宽', halfH: '半高', cap: '数量上限', rescueMin: '保底数量', rescueSpread: '保底散布', startSpread: '开局散布',
   lifeMin: '寿命下限（帧）', lifeRand: '寿命随机加成', startEnergy: '初始能量', baseSpeed: '基础速度', steerLerp: '转向平滑', jitter: '随机抖动',
   formBase: '队形基础半径', formPerSqrt: '队形 × √数量', formSpin: '队形旋转', followDist: '跟随拉力距离', followMax: '跟随拉力上限',

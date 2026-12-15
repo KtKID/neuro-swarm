@@ -2,6 +2,7 @@
 // elites, buffs), toasts and the edge arrow pointing at the lord. Reads the simulation, never changes it.
 import { TRAIT_KEYS, DEATH_NAMES } from '../config/index.js';
 import { VIS, drawBug2D, grownParts } from '../render/vis.js';
+import { attrTip, traitTip, fmtAttr, attrName, mutEffect } from './attrtext.js';
 
 export const UI = {
   refreshEvery: 15, toastMs: 2800, toastMax: 3, edgeMargin: 34, portraitScale: 34,
@@ -27,26 +28,54 @@ const TOASTS = {
   levelClear: (S, e) => [`击败 ${e.name}！`, 'kill'],
   kill: (S, e) => (e.lord ? null : [`吞掉了 ${e.name}（${e.lvl} 级）`, 'kill']),
   firstElite: () => ['第一只精英诞生了（金圈）', ''],
-  gate: (S, e) => { const gt = S.cfg.bossKinds[S.lord.kind].gate; return [`${Math.round(e.share * 100)}% 的虫${S.cfg.traits[gt.trait].name}够了，能冲进${gt.ring}`, '']; },
+  gate: (S, e) => { const gt = S.cfg.bossKinds[S.lord.kind].gate; return [`${Math.round(e.share * 100)}% 的虫${S.cfg.attrs[gt.attr].name}够了，能冲进${gt.ring}`, '']; },
   waspKill: S => (S.counters.waspKills === 1 || S.counters.waspKills % 5 === 0 ? [`咬死了黄蜂（本层第 ${S.counters.waspKills} 只）`, 'kill'] : null),
   learnDodge: () => ['虫群学会了躲闪！', ''], forgetDodge: () => ['虫群忘了怎么躲闪', 'warn'],
   brave: () => ['虫群敢贴近巨兽了', ''], afraid: () => ['虫群开始怕巨兽', 'warn'],
   learnFlee: () => ['虫群学会了躲黄蜂！', ''], forgetFlee: () => ['虫群不再躲黄蜂', 'warn'],
   learnAvoid: () => ['虫群学会绕开危险地形！', ''], forgetAvoid: () => ['虫群不再绕开危险地形', 'warn'],
   queenDead: () => ['虫王倒下了', 'warn'],
-  mut: (S, e) => [`<i style="background:${S.cfg.traits[e.trait].color}"></i>进化出「${esc(e.name)}」`, ''],
+  mut: (S, e) => [`<i style="background:${S.cfg.traits[e.trait].color}"></i>进化出「${esc(e.name)}」<small>${esc(S.cfg.traits[e.trait].name)} ${S.avg[e.trait].toFixed(2)}：${esc(mutEffect(S.cfg, e.trait, S.avg[e.trait], S.level.zone))}</small>`, ''],
 };
 
 export function createHud(S, R) {
   const H = { fps: 60 };
   const T = () => S.cfg.traits;
 
-  $('traits').innerHTML = TRAIT_KEYS.map(k => `<div class="tr" title="${esc(T()[k].good)}；代价：${esc(T()[k].cost)}"><span>${T()[k].name}</span><div class="bar"><i id="b-${k}" style="background:${T()[k].color}"></i><b id="a-${k}"></b></div><span class="num" id="v-${k}">0</span></div>`).join('');
+  $('traits').innerHTML = TRAIT_KEYS.map(k => `<div class="tr" data-tip="trait:${k}"><span>${T()[k].name}</span><div class="bar"><i id="b-${k}" style="background:${T()[k].color}"></i><b id="a-${k}"></b></div><span class="num" id="v-${k}">0</span></div>`).join('');
   $('instincts').innerHTML = INSTINCTS.map(I => `<div class="ins" title="${I.desc}"><span>${I.name}</span><div class="bar"><i id="${I.key}-bar" style="background:${I.color}"></i>${I.center ? '<b style="left:50%"></b>' : ''}</div><span class="num" id="${I.key}-state">${I.mid}</span></div>`).join('');
 
-  function portrait(c, g, elite) {
+  // attributes shown in the panel (全群平均 = attributes of the average genome); fly is shown as the share that can fly
+  const ATTR_ROWS = ['bite', 'speed', 'evade', 'armor', 'cold', 'hot', 'swim', 'fly', 'split', 'life', 'upkeep'];
+  $('attrs').innerHTML = ATTR_ROWS.map(k => `<div data-tip="attr:${k}"><span>${attrName(S.cfg, k)}</span><b id="at-${k}"></b></div>`).join('');
+  const QROWS = [['speed', '移速'], ['bite', '咬合'], ['armor', '护甲'], ['fly', '飞行']];
+  $('qstats').innerHTML = QROWS.map(([k, n]) => `<div data-tip="queen:${k}">${n} <b id="qs-${k}"></b></div>`).join('');
+
+  // tooltips: built when hovered, from live numbers
+  const tip = $('tip');
+  function tipHtml(spec) {
+    const [kind, k] = spec.split(':'), C = S.cfg, z = S.level.zone;
+    if (kind === 'trait') return traitTip(C, k, S.avg[k], z);
+    if (kind === 'attr') return k === 'fly' ? attrTip(C, S.avg, 'fly', z) + `<div class="tip-note">现在全群 ${Math.round((S.flyShare || 0) * 100)}% 会飞；平均翅膀 ${S.avg[C.flight.trait].toFixed(2)}</div>` : attrTip(C, S.avg, k, z);
+    const st = S.queenStats(), Q = C.queen;
+    return { speed: `<b>虫王移速 ${st.speed.toFixed(2)}</b><div class="tip-desc">= 全群平均移速 ${S.avgAt.speed.toFixed(2)} × ${Q.speedMul}。水里会变慢，除非全群平均会飞。</div>`,
+      bite: `<b>虫王咬合 ${(st.bite * 60).toFixed(1)}/秒</b><div class="tip-desc">= 全群平均攻击 ${S.avgAt.bite.toFixed(2)}/秒 × ${Q.biteMul}${C.bosses.biteDmgMul !== 1 ? ` × 强化 ${C.bosses.biteDmgMul.toFixed(2)}` : ''}。贴着巨兽或黄蜂就会咬。</div>`,
+      armor: `<b>虫王护甲 ${Math.round(st.armor * 100)}%</b><div class="tip-desc">= 全群平均护甲。她受到的伤害 × (1 − 护甲)。</div>`,
+      fly: `<b>虫王${st.fly ? '会飞' : '不会飞'}</b><div class="tip-desc">全群平均翅膀 ≥ ${C.flight.min} 时虫王也会飞，不怕水和岩浆。</div>` }[k];
+  }
+  let tipSpec = null;
+  const showTip = (el, x, y) => {
+    tipSpec = el.dataset.tip; tip.innerHTML = tipHtml(tipSpec); tip.hidden = false;
+    const r = tip.getBoundingClientRect(), left = Math.max(8, Math.min(x - r.width - 14, window.innerWidth - r.width - 8));
+    tip.style.left = left + 'px'; tip.style.top = Math.max(8, Math.min(y - 10, window.innerHeight - r.height - 8)) + 'px';
+  };
+  document.querySelector('.side').addEventListener('mousemove', e => { const el = e.target.closest('[data-tip]'); if (el) showTip(el, e.clientX, e.clientY); else { tip.hidden = true; tipSpec = null; } });
+  document.querySelector('.side').addEventListener('mouseleave', () => { tip.hidden = true; tipSpec = null; });
+  H.tipFor = spec => tipHtml(spec);   // for tests
+
+  function portrait(c, g, elite, fly) {
     const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
-    drawBug2D(x, g, c.width / 2, c.height / 2, UI.portraitScale * (1 + g.size * 0.3), { elite });
+    drawBug2D(x, g, c.width / 2, c.height / 2, UI.portraitScale * (1 + g.size * 0.3), { elite, fly });
   }
   const ancestor = () => Object.fromEntries(TRAIT_KEYS.map(k => [k, T()[k].ancestor]));
 
@@ -59,12 +88,12 @@ export function createHud(S, R) {
 
   function goalText() {
     const z = S.level.zone, lord = S.lord, K = S.cfg.bossKinds[z.boss];
-    const saves = K.saves.map(([t]) => T()[t].name).join('、');
+    const saves = K.saves.map(([a]) => S.cfg.attrs[a].name).join('、');
     const favor = z.favors.map(t => T()[t].name).join('、');
     if (S.camp.state !== 'play') return ['', ''];
     if (S.bugs.length < 60) return ['先把虫群养大', `四处走动吃东西，吃光的地方要过一阵才长回来。这里适合进化：${favor}`];
     const gate = K.gate, g = S.gate;
-    if (gate && g && g.share < UI.gateReady) return [`让虫群长出${T()[gate.trait].name}`, `能${gate.verb}的虫只有 ${Math.round(g.share * 100)}%，到 ${Math.round(UI.gateReady * 100)}% 再打。在${gate.ring}外到处吃，环境会淘汰${T()[gate.trait].name}低的虫。`];
+    if (gate && g && g.share < UI.gateReady) { const an = S.cfg.attrs[gate.attr].name; return [`把${an}练到 ${gate.min}`, `能${gate.verb}的虫只有 ${Math.round(g.share * 100)}%，到 ${Math.round(UI.gateReady * 100)}% 再打。在${gate.ring}外到处吃，环境会淘汰${an}低的虫。`]; }
     if (gate) return [`打败 ${lord.name}`, `跟着金色箭头。虫王站在${gate.ring}外靠近它，够格的虫会自己冲进去咬。`];
     const tip = K.attack === 'aura' ? '它周围有寒气，没毛的虫会冻死' : `看到红圈先把虫王撤出来；${saves ? `${saves}能扛住它的攻击` : '它的攻击躲不掉，只能靠数量'}`;
     return [`打败 ${lord.name}`, `跟着金色箭头。${tip}`];
@@ -82,14 +111,17 @@ export function createHud(S, R) {
       $('b-' + k).style.width = (a[k] * 100).toFixed(1) + '%'; $('a-' + k).style.left = (T()[k].ancestor * 100) + '%';
       $('v-' + k).textContent = a[k].toFixed(2);
     }
-    portrait($('pa'), ancestor(), false); portrait($('pn'), a, false);
-    const parts = grownParts(a);
+    portrait($('pa'), ancestor(), false); portrait($('pn'), a, false, S.avgAt.fly);
+    const parts = grownParts(a, C.flight.min);
     $('parts').innerHTML = parts.length ? parts.map(p => `<span class="chip">${p}</span>`).join('') : '<span class="lab">还没长出新结构</span>';
     const fr = Math.max(0, q.hp / q.maxHp);
     $('qhp').textContent = `${Math.max(0, q.hp).toFixed(0)} / ${q.maxHp.toFixed(0)}`;
     $('qbar').style.width = (fr * 100) + '%'; $('qbar').style.background = fr > 0.5 ? '#66bb6a' : fr > 0.25 ? '#ffca28' : '#ef5350';
-    $('qstats').innerHTML = [['移速', st.speed.toFixed(2)], ['咬合', (st.bite * 60).toFixed(1) + '/秒'], ['护甲', (st.armor * 100).toFixed(0) + '%'], ['耐寒', st.cold.toFixed(2)], ['耐热', st.heat.toFixed(2)], ['水性', st.swim.toFixed(2)]]
-      .map(r => `<div>${r[0]} <b>${r[1]}</b></div>`).join('');
+    const at = S.avgAt;
+    for (const k of ATTR_ROWS) $('at-' + k).textContent = k === 'fly' ? `${Math.round((S.flyShare || 0) * 100)}% 会飞` : fmtAttr(C, k, k === 'upkeep' ? at.upkeep * 60 : at[k]);
+    $('qs-speed').textContent = st.speed.toFixed(2); $('qs-bite').textContent = (st.bite * 60).toFixed(1) + '/秒';
+    $('qs-armor').textContent = Math.round(st.armor * 100) + '%'; $('qs-fly').textContent = st.fly ? '会飞' : '不会';
+    if (tipSpec && !tip.hidden) tip.innerHTML = tipHtml(tipSpec);
     const I = S.inst;
     for (const ins of INSTINCTS) {
       const v = I[ins.key], w = ins.center ? Math.max(0, Math.min(100, 50 + v * 50)) : Math.max(0, Math.min(100, v * 100));
@@ -106,7 +138,7 @@ export function createHud(S, R) {
     if (lord && g) {
       const eta = g.dps > 0 ? Math.ceil(Math.max(0, lord.hp) / g.dps) : null;
       $('lord-gate').innerHTML = (lg
-        ? `能${lg.verb}（${T()[lg.trait].name} ≥ ${lg.min}）：<b>${Math.round(g.share * 100)}%</b>（${g.able} 只）`
+        ? `能${lg.verb}（${S.cfg.attrs[lg.attr].name} ≥ ${lg.min}）：<b>${Math.round(g.share * 100)}%</b>（${g.able} 只）`
         : `所有虫都能参战`) + ` · 满围攻 <b>${g.dps.toFixed(1)}/秒</b>` + (eta === null ? ' · <span class="no">现在打不动</span>' : ` · 约 ${eta} 秒`);
     }
     if (lord) { $('lord-name').textContent = lord.name; $('lord-hp').style.width = Math.max(0, lord.hp / lord.maxHp * 100) + '%'; $('lord-num').textContent = `${Math.max(0, lord.hp).toFixed(0)} / ${lord.maxHp.toFixed(0)}`; }

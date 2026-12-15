@@ -1,33 +1,32 @@
 // The swarm. Fixed rules only cover what the player commands (follow the queen) and eating.
 // Every reaction to danger comes from the bug's own evolved brain; every body trait is a gene.
+// Rules read a bug's attributes (b.at, from attrs.js), never its raw traits.
 import { rnd, gauss, clamp, clamp01, dist, pick, TAU } from './util.js';
 import { TRAIT_KEYS } from '../config/index.js';
 import { terrainAt, senseHazard, vulnerability } from './terrain.js';
 import { randomBrain, mutateBrain, think, OUT, NO } from './brain.js';
+import { attrsOf } from './attrs.js';
 
 // Damage one bug deals per frame when it bites something (bosses and wasps alike).
 export function biteDamage(C, b) {
   const K = C.bosses;
-  return (K.biteDmgBase + b.g.jaw * K.biteDmgJaw) * (K.biteSizeBase + b.g.size) * K.biteDmgMul * (b.elite ? C.elites.biteMul : 1);
+  return b.at.bite / 60 * K.biteDmgMul * (b.elite ? C.elites.biteMul : 1);
 }
 // Remember what a bug is biting this frame, for the bite animation.
 export function markBite(S, b, tx, ty) { b.biteAt = S.t; b.biteX = tx; b.biteY = ty; }
 
-// Gate: some bosses can only be fought by bugs whose gene reaches a threshold. Everyone else is held at the ring.
+// Gate: some bosses can only be fought by bugs whose attribute reaches a threshold. Everyone else is held at the ring.
 export const gateOf = (C, m) => C.bossKinds[m.kind].gate || null;
-export const canEngage = (C, m, b) => { const gt = gateOf(C, m); return !gt || b.g[gt.trait] >= gt.min; };
+export const canEngage = (C, m, b) => { const gt = gateOf(C, m); return !gt || b.at[gt.attr] >= gt.min; };
 export const gateRadius = (C, m) => m.r + C.bossKinds[m.kind].auraR;
 
-export function lifespan(C, g) {
-  const SW = C.swarm, G = C.genes;
-  return (SW.lifeMin + rnd() * SW.lifeRand) * (1 + g.life * G.lifeGeneMul) * (1 - g.fecund * G.fecundLifeCut);
-}
-export const splitThreshold = (C, g) => Math.max(C.genes.splitMin, C.genes.splitEnergy * (1 - g.fecund * C.genes.fecundSplitCut) + g.life * C.genes.lifeSplitAdd);
+// lifespan in frames: the 寿命 attribute (seconds) ± a random spread
+export const lifespan = (C, at) => at.life * 60 * (1 + (rnd() * 2 - 1) * C.swarm.lifeSpread);
 
 export function newBug(S, x, y, g, gen, e, w) {
-  const life = lifespan(S.cfg, g);
+  const at = attrsOf(S.cfg, g, S.level && S.level.zone), life = lifespan(S.cfg, at);
   return {
-    x, y, vx: 0, vy: 0, a: rnd() * TAU, e, g, gen, age: 0, life, baseLife: life,
+    x, y, vx: 0, vy: 0, a: rnd() * TAU, e, g, at, gen, age: 0, life, baseLife: life,
     w: w || randomBrain(S.cfg.brain), out: new Array(NO).fill(0), lastIn: null,
     warnBy: -1, deeds: 0, elite: false, zone: null,
     oa: rnd() * TAU, or: Math.sqrt(rnd()),        // this bug's slot in the formation around the queen
@@ -84,8 +83,9 @@ export function stepBugs(S) {
     const gl = Math.hypot(gx, gy) || 1;
     let w = ct ? Math.min(SW.chargeFollowMax, gl / SW.chargeFollowDist) : Math.min(SW.followMax, gl / SW.followDist);
     const stray = dist(cx, cy, b.x, b.y) > (ct ? ct.r + SW.chargeRing + SW.chargeDepth : R) + SW.strayExtra;
-    // cruising speed always keeps up with the queen, so legs are not taxed just because she got faster
-    let sp = Math.max(SW.baseSpeed, S.qSpeed * SW.keepUp);
+    // cruise at the bug's own 移速, but never slower than the queen (so nobody is lost just because she got faster)
+    const at = b.at;
+    let sp = Math.max(at.speed, S.qSpeed * SW.keepUp);
     if (stray) { w = SW.strayPull; sp = Math.max(SW.straySpeed, S.qSpeed * SW.keepUp * SW.strayBoost); }
     let dx = gx / gl * w, dy = gy / gl * w;
     // 2. eat nearby food (its worth depends on the genome: nuts need jaws, algae needs swimming...)
@@ -100,7 +100,7 @@ export function stepBugs(S) {
     // 3. the brain sees bosses, wasps and dangerous ground, and decides how to react
     const [bm, bd] = nearestBurstBoss(S, b, B.senseR);
     const [bw, wd] = nearestWasp(S, b, B.waspSenseR);
-    const [hp, hz] = senseHazard(S, b.x, b.y, g, B.hazardSenseR);
+    const [hp, hz] = senseHazard(S, b.x, b.y, at, B.hazardSenseR);
     const warn = bm && S.isWarn(bm) ? 1 : 0, prox = bm ? 1 - bd / B.senseR : 0;
     inp[0] = prox; inp[1] = warn; inp[2] = prox * warn; inp[3] = Math.min(1, b.e / B.energyNorm);
     inp[4] = bm ? (dist(tx, ty, bm.x, bm.y) - bd) / B.queenNorm : 0;
@@ -117,11 +117,10 @@ export function stepBugs(S) {
       dx += (b.x - hp.x) / hd * out[OUT.hazard] * B.hazardPush; dy += (b.y - hp.y) / hd * out[OUT.hazard] * B.hazardPush;
       if (hz > B.hazardMin) S.rec.hazard(out[OUT.hazard]);
     }
-    // 4. move: wings speed you up, water slows non-swimmers, swimmers are a bit slow on land
+    // 4. move: sprint by 移速; water slows bugs that neither fly nor swim
     const patch = terrainAt(S, b.x, b.y);
-    sp = sp * (1 + g.wing * T.wingSpeed) + out[OUT.sprint] * (B.sprintBase + g.spd * B.sprintSpdMul);
-    if (patch && patch.type === 'water') sp *= (T.waterSlow + (1 - T.waterSlow) * Math.max(g.swim, g.wing)) * (1 + g.swim * T.swimWaterBonus);
-    else sp *= 1 - g.swim * T.swimLandSlow * (1 - g.wing);
+    sp += out[OUT.sprint] * at.speed * B.sprintMul;
+    if (patch && patch.type === 'water' && !at.fly) sp *= (T.waterSlow + (1 - T.waterSlow) * at.swim) * (1 + at.swim * T.swimWaterBonus);
     dx += (rnd() - 0.5) * SW.jitter; dy += (rnd() - 0.5) * SW.jitter;
     const dl = Math.hypot(dx, dy) || 1;
     b.vx += (dx / dl * sp - b.vx) * SW.steerLerp; b.vy += (dy / dl * sp - b.vy) * SW.steerLerp;
@@ -133,33 +132,25 @@ export function stepBugs(S) {
     }
     if (b.vx || b.vy) b.a = Math.atan2(b.vy, b.vx);
     b.zone = patch ? patch.type : 'land';
-    // 5. energy: every trait costs upkeep; the zone and the ground add their own dangers
-    let up = 0;
-    for (const k of TRAIT_KEYS) {
-      let f = TR[k].upkeep;
-      if (k === 'fur' && zone.hazard === 'cold') f *= H.cold.furUpkeepFactor;
-      if (k === 'heat' && zone.hazard === 'heat') f *= H.heat.heatUpkeepFactor;
-      up += f * g[k];
-    }
-    let cost = G.baseCost + G.upkeep * up + B.sprintCost * out[OUT.sprint];
+    // 5. energy: 能量消耗 (every trait's upkeep); the zone and the ground add their own dangers
+    let cost = at.upkeep + B.sprintCost * out[OUT.sprint];
     if (zone.hazard === 'cold') {
-      const chill = (1 - H.cold.sizeRelief * g.size) * (1 + g.heat * H.cold.heatPenalty);
-      cost += H.cold.drain * (1 - g.fur) ** 2 * chill;
-      if (rnd() < H.cold.freeze * (1 - g.fur) ** 3 * chill) { b.dead = 'frost'; S.events.push({ type: 'freeze', x: b.x, y: b.y }); }
+      cost += H.cold.drain * (1 - at.cold) ** 2;
+      if (rnd() < H.cold.freeze * (1 - at.cold) ** 3) { b.dead = 'frost'; S.events.push({ type: 'freeze', x: b.x, y: b.y }); }
     }
-    if (zone.hazard === 'heat') cost += H.heat.drain * (1 - g.heat) ** 2 * (1 + g.fur * H.heat.furPenalty);
-    if (zone.hazard === 'ambush' && rnd() < H.ambush.rate * (1 - g.spd) ** 2) { b.dead = 'ambush'; S.events.push({ type: 'ambush', x: b.x, y: b.y }); }
-    if (zone.hazard === 'crush' && rnd() < H.crush.rate * (1 - g.shell) ** 2 * (1 - g.wing * H.crush.wingRelief)) { b.dead = 'crush'; S.events.push({ type: 'crush', x: b.x, y: b.y }); }
+    if (zone.hazard === 'heat') cost += H.heat.drain * (1 - at.hot) ** 2;
+    if (zone.hazard === 'ambush' && rnd() < H.ambush.rate * (1 - at.evade) ** 2) { b.dead = 'ambush'; S.events.push({ type: 'ambush', x: b.x, y: b.y }); }
+    if (zone.hazard === 'crush' && rnd() < H.crush.rate * (1 - at.armor) ** 2 * (at.fly ? H.crush.flyMul : 1)) { b.dead = 'crush'; S.events.push({ type: 'crush', x: b.x, y: b.y }); }
     if (patch) {
-      const v = vulnerability(S, patch.type, g);
+      const v = vulnerability(S, patch.type, at);
       if (patch.type === 'water') { cost += T.waterDrain * v * v; if (rnd() < T.waterDrown * v * v * v) b.dead = 'drown'; }
       if (patch.type === 'lava') { cost += T.lavaHeat * v * v; if (rnd() < T.lavaBurn * v * v) { b.dead = 'burn'; S.events.push({ type: 'burn', x: b.x, y: b.y }); } }
     }
     b.e -= cost;
     // a hungry bug burns its lifespan instead of dying on the spot: long-lived genomes ride out famines
     if (b.e <= 0) { b.e = 0; b.age += G.hungerBurn; b.hungry = true; } else b.hungry = false;
-    // 6. reproduce once grown up; the threshold is set by the genome (fecund lowers it, longevity raises it)
-    if (b.age > G.matureAge && b.e > splitThreshold(C, g)) {
+    // 6. reproduce once grown up and past the 分裂门槛 (繁殖力 lowers it, 长寿 raises it)
+    if (b.age > G.matureAge && b.e > at.split) {
       b.e /= 2;
       const fromMemory = S.memory.length && rnd() < B.inheritP;
       const c = mutantOf(S, b, b.x, b.y, G.mutation);

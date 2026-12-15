@@ -54,7 +54,8 @@ function updateInstincts(S) {
 export function updateMetrics(S) {
   const M = S.cfg.metrics;
   if (S.t % M.every === 0) {
-    S.avg = average(S);
+    S.avg = average(S); S.refreshAttrs();
+    S.flyShare = S.bugs.filter(b => b.at.fly).length / (S.bugs.length || 1);
     let e = 0, el = 0, life = 0;
     for (const b of S.bugs) { e += b.e; if (b.elite) { el++; life += b.life - b.age; } }
     S.avgEnergy = e / (S.bugs.length || 1); S.eliteCount = el; S.eliteLifeLeft = el ? life / el : 0;

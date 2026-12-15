@@ -46,6 +46,7 @@ export function createRenderer(canvas, S) {
   };
   const FOODMAX = 4000, BUGMAX = 1400;   // capacity only; the swarm cap lives in config
   const foodMesh = inst(new THREE.CircleGeometry(1, 6), mat(0xffffff), FOODMAX, 1);
+  const shadowMesh = inst(new THREE.CircleGeometry(1, 14), mat(VIS.bug.flight.shadow, VIS.bug.flight.shadowAlpha), BUGMAX + 1, 2);
   const eliteMesh = inst(new THREE.RingGeometry(1.3, 1.55, 18), mat(VIS.bug.part.elite, VIS.bug.opacity.elite), BUGMAX, 2);
   const parts = {};
   PART_ORDER.forEach((p, i) => { parts[p] = inst(shapeGeo(PART_SHAPES[PART_GEOM[p] || p]), mat(0xffffff, VIS.bug.opacity[p]), BUGMAX + 1, 3 + i); });
@@ -116,8 +117,14 @@ export function createRenderer(canvas, S) {
   const setInst = (im, i, x, y, a, sx, sy) => { dummy.position.set(x, y, 0); dummy.rotation.set(0, 0, a); dummy.scale.set(sx, sy, 1); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); };
   const recs = [], counts = {};
   // place one bug's parts at instance slots; returns nothing, bumps counts[part]
-  function drawBug(g, x, y, a, s, phase, hurt, bite = 0) {
-    const n = bugLayout(g, recs, phase, bite), ca = Math.cos(a), sa = Math.sin(a);
+  let nShadow = 0;
+  function drawBug(g, x, y, a, s, phase, hurt, bite = 0, fly = false) {
+    if (fly) {   // a shadow on the ground, the bug itself lifted above it
+      const F = VIS.bug.flight;
+      setInst(shadowMesh, nShadow++, x, y, a, s * F.shadowW, s * F.shadowH);
+      y += s * F.lift;
+    }
+    const n = bugLayout(g, recs, phase, bite, fly), ca = Math.cos(a), sa = Math.sin(a);
     for (let i = 0; i < n; i++) {
       const r = recs[i], im = parts[r.part], k = counts[r.part]++;
       setInst(im, k, x + (r.x * ca - r.y * sa) * s, y + (r.x * sa + r.y * ca) * s, a, r.sx * s, r.sy * s);
@@ -137,6 +144,7 @@ export function createRenderer(canvas, S) {
 
     // swarm
     for (const p of PART_ORDER) counts[p] = 0;
+    nShadow = 0;
     let ne = 0;
     const n = Math.min(BUGMAX, n0), B = V.bug;
     for (let i = 0; i < n; i++) {
@@ -145,19 +153,20 @@ export function createRenderer(canvas, S) {
         // biting: face the target, lunge in and out, snap the jaws; every few frames a spark where it hits
         const a = Math.atan2(b.biteY - b.y, b.biteX - b.x), snap = Math.abs(Math.sin(frame * B.bite.speed + i));
         const lx = b.x + Math.cos(a) * snap * B.bite.lunge * s, ly = b.y + Math.sin(a) * snap * B.bite.lunge * s;
-        drawBug(b.g, lx, ly, a, s, frame + i * 1.7, false, snap);
+        drawBug(b.g, lx, ly, a, s, frame + i * 1.7, false, snap, b.at.fly);
         if ((frame + i) % V.hit.sparkEvery === 0 && snap > 0.8) {
           const H = V.hit, hx = lx + Math.cos(a) * s * 1.4, hy = ly + Math.sin(a) * s * 1.4;
           R.burst(hx, hy, H.sparkR, H.sparks[(frame + i) % H.sparks.length], H.sparkLife);
         }
-      } else drawBug(b.g, b.x, b.y, b.a, s, frame + i * 1.7, false);
+      } else drawBug(b.g, b.x, b.y, b.a, s, frame + i * 1.7, false, 0, b.at.fly);
       if (b.elite) setInst(eliteMesh, ne++, b.x, b.y, 0, s, s);
     }
     // queen = the swarm's average genome, drawn big
     const alive = S.camp.state !== 'dead', a = S.avg, QV = V.queen, qs = QV.base * (1 + a.size * QV.sizeGrow);
-    if (alive) drawBug(a, q.x, q.y, q.a, qs, frame, q.hurt > 0);
+    if (alive) drawBug(a, q.x, q.y, q.a, qs, frame, q.hurt > 0, 0, S.avgAt.fly);
     for (const p of PART_ORDER) { const im = parts[p]; im.count = counts[p]; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
     eliteMesh.count = ne; eliteMesh.instanceMatrix.needsUpdate = true;
+    shadowMesh.count = nShadow; shadowMesh.instanceMatrix.needsUpdate = true;
     qRing.visible = qCrown.visible = qbBg.visible = qbFg.visible = alive;
     if (alive) {
       qRing.position.set(q.x, q.y, 0); qRing.scale.set(qs, qs, 1);

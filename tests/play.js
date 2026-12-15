@@ -7,7 +7,7 @@ const maxMin = +(process.argv[2] || 40), label = process.argv[3] || '';
 const S = createSim();
 if (process.argv[4]) { S.camp.zoneKey = process.argv[4]; S.loadLevel(process.argv[4], []); }   // optional: start in this zone
 const FPS = 60, GROW = 120, RETREAT_HP = 0.35, HOLD = 1.25;
-let levelT = 0, total = 0, retries = 0, mode = 'grow', peak = 0, entry = 0;
+let levelT = 0, total = 0, retries = 0, mode = 'grow', peak = 0, entry = 0, lastDeaths = {};
 const lines = [];
 const steerTo = (gx, gy) => { const q = S.queen, dx = gx - q.x, dy = gy - q.y, l = Math.hypot(dx, dy); S.moveQueen(l > 4 ? dx / l : 0, l > 4 ? dy / l : 0); };
 const fmt = a => TRAIT_KEYS.map(k => `${k}${a[k].toFixed(2)}`).join(' ');
@@ -15,7 +15,7 @@ const fmt = a => TRAIT_KEYS.map(k => `${k}${a[k].toFixed(2)}`).join(' ');
 while (total < maxMin * 60 * FPS) {
   const C = S.camp;
   if (C.state === 'reward') { C.pickUpgrade(C.offers.upgrades[0].id); continue; }
-  if (C.state === 'choose') { C.chooseZone(C.choices[0]); levelT = 0; mode = 'grow'; peak = 0; continue; }
+  if (C.state === 'choose') { C.chooseZone(C.choices[0]); levelT = 0; mode = 'grow'; peak = 0; lastDeaths = {}; continue; }
   if (C.state === 'victory') { lines.push('VICTORY'); break; }
   if (C.state === 'dead') {
     retries++; const dd = Object.entries(S.deaths).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k}:${v}`).join(' ');
@@ -38,7 +38,11 @@ while (total < maxMin * 60 * FPS) {
   }
   const layer = C.layer, zone = C.zoneKey;
   S.step(); levelT++; total++; peak = Math.max(peak, S.bugs.length);
-  if (process.env.TRACE && levelT % 3600 === 0) console.log(`  t=${levelT / 3600}min ${C.zoneKey} n=${S.bugs.length} fur=${S.avg.fur.toFixed(2)} gate=${S.gate ? (S.gate.share * 100).toFixed(0) + '% dps ' + S.gate.dps.toFixed(1) : '-'} lord ${S.lord.hp.toFixed(0)}/${S.lord.maxHp.toFixed(0)} mode=${mode}`);
+  if (process.env.TRACE && levelT % 3600 === 0) {
+    const d = Object.entries(S.deaths).map(([k, v]) => [k, v - (lastDeaths[k] || 0)]).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4).map(e => e.join(':')).join(' ');
+    lastDeaths = { ...S.deaths };
+    console.log(`  t=${levelT / 3600}min ${C.zoneKey} n=${S.bugs.length} upkeep=${(S.avgAt.upkeep * 60).toFixed(2)}/s e=${S.avgEnergy.toFixed(1)} gate=${S.gate ? (S.gate.share * 100).toFixed(0) + '%' : '-'} lord ${S.lord.hp.toFixed(0)}/${S.lord.maxHp.toFixed(0)} ${mode} | ${d} | ${TRAIT_KEYS.map(k => k + S.avg[k].toFixed(1)).join(' ')}`);
+  }
   for (const e of S.events) {
     if (e.type === 'levelClear') {
       const I = S.inst.state;

@@ -42,14 +42,14 @@ export function stepWasps(S) {
       if (b.dead) continue;
       const d = Math.hypot(b.x - p.x, b.y - p.y);
       if (d > P.senseR) continue;
-      const score = d / (1 + b.g.wing * P.flyerPreference);   // flyers look closer than they are
+      const score = d / (b.at.fly ? 1 + P.flyerPreference : 1);   // flyers look closer than they are
       if (score < best) { best = score; tb = b; td = d; }
     }
     let ax, ay;
     if (tb) {
       p.state = '追击'; ax = tb.x - p.x; ay = tb.y - p.y;
       if (td < P.catchR) {
-        const g = tb.g, chance = Math.min(P.maxCatch, P.catchBase * (1 - g.spd) ** 2 * (1 - g.shell * P.shellRelief) * (1 + g.wing * P.flyerCatch));
+        const at = tb.at, chance = Math.min(P.maxCatch, P.catchBase * (1 - at.evade) ** 2 * (1 - at.armor * P.shellRelief) * (at.fly ? 1 + P.flyerCatch : 1));
         if (rnd() < chance) { tb.dead = 'wasp'; p.kills++; p.cd = P.cdHit; } else p.cd = P.cdMiss;
       }
     } else { p.state = p.cd > 0 ? '冷却' : '游荡'; p.a += (rnd() - 0.5) * P.wander; ax = Math.cos(p.a); ay = Math.sin(p.a); }

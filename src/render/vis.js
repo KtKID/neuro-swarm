@@ -25,7 +25,9 @@ export const VIS = {
     part: { legs: 0x3b2a14, wings: 0xd6f0ff, paddles: 0x4dd0e1, fur: 0xf5f5f0, frill: 0xff7043, frillHot: 0xffca28, plates: 0x4e342e, eggs: 0xfff3c4, jaws: 0xc62828, antennae: 0x2b1d0e, eyes: 0x111111, elite: 0xffd54a },
     opacity: { wings: 0.5, fur: 0.75, plates: 0.8, elite: 0.9 },
     headShade: 0.72, thoraxShade: 0.88,
-    flutter: { speed: 0.9, min: 0.55 }, legWiggle: { speed: 0.45, amp: 0.18 },
+    flutter: { speed: 0.9, min: 0.55 },
+    flight: { lift: 0.9, shadow: 0x000000, shadowAlpha: 0.28, shadowW: 1.1, shadowH: 0.6 },   // flyers: drawn lifted (× size) with a shadow
+    legWiggle: { speed: 0.45, amp: 0.18 },
     // biting: the bug faces its target, lunges forward and snaps its jaws (jaws shown even without the gene)
     bite: { recent: 2, speed: 0.55, lunge: 0.9, minJaw: 0.45, open: 1.6, shut: 0.35 },
   },
@@ -98,13 +100,13 @@ export function bodyColor(g) {
 // Fill `out` with part records {part, x, y, sx, sy, color} in bug space (length unit ≈ 1, x forward).
 // phase: per-bug animation phase (frame + offset); returns the number of records written.
 // bite: 0 = not biting, otherwise 0..1 = how far the jaws are snapped shut this frame
-export function bugLayout(g, out, phase = 0, bite = 0) {
+export function bugLayout(g, out, phase = 0, bite = 0, fly = false) {
   const V = VIS.bug, S = V.show, P = V.part, k = 1 + g.spd * V.stretch, col = bodyColor(g);
   let n = 0;
   const put = (part, x, y, sx, sy, color) => { const r = out[n] || (out[n] = {}); r.part = part; r.x = x; r.y = y; r.sx = sx; r.sy = sy; r.color = color; n++; };
   const abX = -0.55 * k - g.fecund * 0.2, abRx = 0.55 + g.fecund * 0.4, abRy = 0.4 + g.fecund * 0.25;
   const headX = 0.55 * k, headR = 0.28;
-  if (g.wing > S.wing) { const fl = g.wing > 0.4 ? V.flutter.min + (1 - V.flutter.min) * Math.abs(Math.sin(phase * V.flutter.speed)) : 1; put('wings', -0.05, 0, 0.55 + g.wing * 0.9, (0.45 + g.wing * 0.8) * fl, P.wings); }
+  if (g.wing > S.wing) { const fl = fly ? V.flutter.min + (1 - V.flutter.min) * Math.abs(Math.sin(phase * V.flutter.speed)) : 1; put('wings', -0.05, 0, 0.55 + g.wing * 0.9, (0.45 + g.wing * 0.8) * fl, P.wings); }
   put('legs', 0, 0, 0.7 * k, (0.7 + g.spd * 0.6) * (1 + Math.sin(phase * V.legWiggle.speed) * V.legWiggle.amp), P.legs);
   if (g.swim > S.swim) put('paddles', abX, 0, abRx * (0.5 + g.swim * 0.8), abRy * (0.6 + g.swim * 0.9), P.paddles);
   if (g.fur > S.fur) put('fur', -0.2, 0, 1.0 * k + g.fur * 0.4, 0.45 + g.fecund * 0.2 + g.fur * 0.5, P.fur);
@@ -124,15 +126,15 @@ export function bugLayout(g, out, phase = 0, bite = 0) {
 }
 
 // Which visible structures a genome has grown (for the player panel).
-export function grownParts(g) {
+export function grownParts(g, flyMin) {
   const G = VIS.bug.grown, out = [];
-  if (g.wing > 0.4) out.push('能飞的翅膀'); else if (g.wing > G) out.push('薄翅');
+  if (g.wing >= flyMin) out.push('能飞的翅膀'); else if (g.wing > G) out.push('薄翅（还飞不起来）');
   if (g.swim > G) out.push('划水足');
   if (g.fur > G) out.push('厚毛');
-  if (g.heat > G) out.push('耐热鳍');
+  if (g.heat > G) out.push('散热鳍');
   if (g.shell > G) out.push('甲片');
   if (g.fecund > VIS.bug.show.eggs) out.push('卵囊');
-  if (g.jaw > G) out.push('大颚');
+  if (g.jaw > G) out.push('大钳子');
   if (g.spd > 0.45) out.push('长腿');
   if (g.size > 0.45) out.push('大个子');
   if (g.life > 0.45) out.push('长寿');
@@ -141,7 +143,7 @@ export function grownParts(g) {
 
 // Draw a bug portrait into a 2D canvas context (centered at cx, cy, `scale` px per unit, facing right).
 export function drawBug2D(ctx, g, cx, cy, scale, opts = {}) {
-  const recs = [], n = bugLayout(g, recs, opts.phase || 0), V = VIS.bug;
+  const recs = [], n = bugLayout(g, recs, opts.phase || 0, 0, opts.fly), V = VIS.bug;
   const hex = c => '#' + c.toString(16).padStart(6, '0');
   const alpha = { wings: V.opacity.wings, fur: V.opacity.fur, plates: V.opacity.plates };
   for (const part of PART_ORDER) for (let i = 0; i < n; i++) {

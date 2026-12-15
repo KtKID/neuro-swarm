@@ -3,7 +3,6 @@ import { DEFAULTS, TRAIT_KEYS, cloneCfg } from '../config/index.js';
 import { SECTION_LABELS, KEY_LABELS } from '../config/labels.js';
 import { queenFormulas } from '../sim/queen.js';
 import { INPUT_NAMES, OUTPUT_NAMES } from '../sim/brain.js';
-import { splitThreshold } from '../sim/bugs.js';
 import { $, esc, f2, deathName, INSTINCTS } from './hud.js';
 
 export const DEBUG = { refreshEvery: 15, rateWindow: 60 };   // rateWindow: history samples (one per metrics.historyEvery frames)
@@ -26,8 +25,8 @@ export function createDebug(S, R, H) {
     sec.push(['总览', kv([['关卡', `第 ${S.camp.layer + 1} 层 · ${S.level.zone.name}（${S.level.zoneKey}）· 难度 ×${S.level.diff.toFixed(2)}`], ['帧 / FPS', `${S.t} / ${H.fps.toFixed(0)}`],
       ['虫数 / 上限', `${S.bugs.length} / ${C.swarm.cap}`], ['队形半径', S.formR.toFixed(0)], ['平均能量', f2(S.avgEnergy)], ['出生 / 每分钟', `${S.counters.births} / ${rate.births}`],
       ['精英 / 晋升过 / 死掉的精英', `${S.eliteCount} / ${S.counters.promoted} / ${S.counters.eliteDeaths}`], ['记忆库 / 继承过', `${S.memory.length} / ${S.counters.inherited}`], ['保底补虫', S.counters.rescued],
-      ['分裂阈值（平均基因）', f2(splitThreshold(C, S.avg))], ['围攻中', S.chargeTarget ? esc(S.chargeTarget.name) : '否']])]);
-    sec.push(['基因（平均 / 最小 / 最大 / 祖先 / 维持系数）', table(['结构', '平均', '最小', '最大', '祖先', '维持'], TRAIT_KEYS.map(k => [T()[k].name, f2(S.avg[k]), f2(S.range.lo[k]), f2(S.range.hi[k]), f2(T()[k].ancestor), f2(T()[k].upkeep)]))]);
+      ['分裂门槛（平均）', f2(S.avgAt.split)], ['会飞的比例', Math.round((S.flyShare || 0) * 100) + '%'], ['围攻中', S.chargeTarget ? esc(S.chargeTarget.name) : '否']])]);
+    sec.push(['特征（平均 / 最小 / 最大 / 祖先 / 维持系数）', table(['特征', '平均', '最小', '最大', '祖先', '维持'], TRAIT_KEYS.map(k => [T()[k].name, f2(S.avg[k]), f2(S.range.lo[k]), f2(S.range.hi[k]), f2(T()[k].ancestor), f2(T()[k].upkeep)]))]);
     sec.push(['本能（行为测出来的数）', table(['本能', '数值', '状态', '含义'], INSTINCTS.map(I => [I.name, f2(S.inst[I.key]), I.on(S.inst) ? '<span class="hot">已学会</span>' : '—', I.desc]))
       + `<p class="note">巨兽附近推力：平静 ${f2(S.inst.calm)} · 蓄力 ${f2(S.inst.wind)} · 躲开率 ${(S.inst.dodgeRate * 100).toFixed(0)}%</p>`]);
     const causes = Object.keys(S.deaths).sort((a, b) => S.deaths[b] - S.deaths[a]);
@@ -35,7 +34,7 @@ export function createDebug(S, R, H) {
     sec.push(['食物（长着的 / 生长点）', table(['种类', '长着', '能量'], Object.keys(S.F.count).map(k => [k, S.F.count[k], C.food.value[k]])) + `<p class="note">生长点共 ${S.food.length}，被吃后 ${C.food.regrow}～${(C.food.regrow * (1 + C.food.regrowRand)).toFixed(0)} 帧长回来</p>`]);
     const dmg = Object.entries(q.lastDmg || {}).map(([k, v]) => `${k} ${v.toFixed(3)}`).join(' · ') || '无';
     sec.push(['虫王', kv([['血量', `${q.hp.toFixed(1)} / ${q.maxHp.toFixed(0)}`], ['位置', `${q.x.toFixed(0)}, ${q.y.toFixed(0)}`], ['脚下', q.inTerrain || '陆地'], ['本帧伤害', `<span class="${dmg === '无' ? '' : 'hot'}">${dmg}</span>`]])
-      + table(['属性', '公式', '值'], queenFormulas(C, S.avg))]);
+      + table(['属性', '公式', '值'], queenFormulas(C, S.avgAt))]);
     sec.push(['巨兽', table(['名称', '等级', '血量', '冷却', '咬它', '命中/预警/躲开', '位置'], S.mons.map(m => [
       esc(m.name), m.lvl, m.dead ? `复活 ${m.dead}` : `${m.hp.toFixed(0)}/${m.maxHp.toFixed(0)}`, m.cd ?? '—', m.bit, `${m.lastHits}/${m.lastWarned}/${m.lastDodged}`, `${m.x.toFixed(0)}, ${m.y.toFixed(0)}`]))]);
     if (S.wasps.length) sec.push([`黄蜂（本层被咬死 ${S.counters.waspKills || 0} 只）`, table(['#', '状态', '血量', '冷却', '咬死虫'], S.wasps.map((p, i) => [i + 1, p.state, p.dead ? `复活 ${p.dead}` : `${p.hp.toFixed(1)}/${p.maxHp}`, p.cd, p.kills]))]);
@@ -49,9 +48,9 @@ export function createDebug(S, R, H) {
     R.pick = b;
     if (!b) return '<p class="note">没有虫子</p>';
     const io = b.lastIn ? table(['输入', '值'], INPUT_NAMES.map((n, i) => [n, f2(b.lastIn[i])])) + table(['输出', '值'], OUTPUT_NAMES.map((n, i) => [n, f2(b.out[i])])) : '';
-    return '<p class="note">离虫王最近的那只（画面上的青色圈）。</p>' + kv([['代数', b.gen], ['能量 / 分裂阈值', `${f2(b.e)} / ${f2(splitThreshold(S.cfg, b.g))}`], ['年龄 / 寿命', `${b.age.toFixed(0)} / ${b.life.toFixed(0)}`],
+    return '<p class="note">离虫王最近的那只（画面上的青色圈）。</p>' + kv([['代数', b.gen], ['能量 / 分裂门槛', `${f2(b.e)} / ${f2(b.at.split)}`], ['年龄 / 寿命', `${b.age.toFixed(0)} / ${b.life.toFixed(0)}`],
       ['精英', b.elite ? '是' : '否'], ['功绩', f2(b.deeds)], ['挨饿', b.hungry ? '是' : '否'], ['脚下', b.zone], ['脑子参数个数', b.w.length]])
-      + table(['结构', '值'], TRAIT_KEYS.map(k => [T()[k].name, f2(b.g[k])])) + io;
+      + table(['特征', '值'], TRAIT_KEYS.map(k => [T()[k].name, f2(b.g[k])])) + table(['属性', '值'], Object.keys(S.cfg.attrs).filter(k => !S.cfg.attrs[k].queenOnly).map(k => [S.cfg.attrs[k].name, f2(b.at[k])]).concat([['飞行', b.at.fly ? '会' : '不会'], ['能量消耗/秒', f2(b.at.upkeep * 60)]])) + io;
   }
 
   // parameters: every number in the run's config, editable, applied immediately

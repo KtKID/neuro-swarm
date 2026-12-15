@@ -61,6 +61,19 @@ button[aria-pressed=true],button[aria-selected=true]{background:#5d4a12;border-c
 .sech{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .sech>span:first-child{font-family:"ZCOOL KuaiLe",sans-serif;font-size:18px;color:var(--accent)}
 #qstats{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin-top:8px;font-size:13px}
+#attrs{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin-top:6px;font-size:13px}
+#attrs div,#qstats div,.tr{cursor:help;border-radius:4px}
+#attrs div:hover,#qstats div:hover,.tr:hover{background:rgba(255,255,255,.08)}
+#attrs div{display:flex;justify-content:space-between;gap:6px;padding:0 3px}
+#attrs b,#qstats b{font-weight:500;font-variant-numeric:tabular-nums}
+#tip{position:fixed;z-index:20;pointer-events:none;max-width:300px;background:#0f1711;border:1px solid rgba(255,213,74,.45);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#tip[hidden]{display:none}
+#tip b{color:var(--accent);font-weight:500;font-size:14px}
+#tip table{border-collapse:collapse;margin:4px 0;width:100%}
+#tip td{padding:1px 8px 1px 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tip td:nth-child(2){text-align:right;color:var(--ink)}
+#tip .tip-per,#tip .tip-note,#tip .tip-desc{color:var(--dim);font-size:12px}
+#tip .tip-desc{white-space:normal;margin-top:4px}
 #qstats b{font-weight:500}
 .ins{display:grid;grid-template-columns:48px 1fr 52px;gap:8px;align-items:center;margin-top:6px;font-size:13px}
 #parts{margin-top:6px}
@@ -76,6 +89,7 @@ body.dbg .top,body.dbg .goal{display:none}
 .toasts{left:50%;top:84px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px}
 .toast{font-family:"ZCOOL KuaiLe",sans-serif;font-size:24px;background:var(--panel);border-radius:14px;padding:6px 20px;display:flex;align-items:center;gap:10px;animation:pop .35s ease-out;white-space:nowrap}
 .toast i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.toast small{font:400 14px "Noto Sans SC",sans-serif;color:var(--dim)}
 .toast.kill{font-size:28px;color:var(--accent)}.toast.big{font-size:34px;color:var(--accent)}.toast.warn{color:#ff8a80}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 
@@ -129,6 +143,7 @@ body.dbg #dbg{display:flex}
 <body>
 <canvas id="cv"></canvas>
 <div id="labels" aria-hidden="true"></div>
+<div id="tip" hidden role="tooltip"></div>
 
 <div class="hud top">
   <button class="info-btn" id="info" aria-label="这张地图的特性和怎么进化" title="这张地图怎么打">!</button>
@@ -148,7 +163,8 @@ body.dbg #dbg{display:flex}
     <div><canvas id="pn" width="220" height="140"></canvas><div class="lab">现在的典型个体</div></div>
   </div>
   <div class="sec" style="margin-top:8px;padding-top:8px"><div class="sech"><span>长出的结构</span></div><div id="parts"></div></div>
-  <div class="sec"><div class="sech"><span>基因</span><span class="lab">白线是祖先</span></div><div id="traits"></div></div>
+  <div class="sec"><div class="sech"><span>特征</span><span class="lab">白线 = 祖先 · 悬停看加成</span></div><div id="traits"></div></div>
+  <div class="sec"><div class="sech"><span>属性</span><span class="lab">全群平均 · 悬停看来源</span></div><div id="attrs"></div></div>
   <div class="sec">
     <div class="sech"><span>虫王</span><span class="num" id="qhp"></span></div>
     <div class="bar" style="margin-top:4px;height:10px"><i id="qbar" style="background:#66bb6a;width:100%"></i></div>

@@ -3,8 +3,8 @@ export const SIM = {
   world: { halfW: 800, halfH: 500 },
   swarm: {
     cap: 900, rescueMin: 15, rescueSpread: 20, startSpread: 60,
-    lifeMin: 1700, lifeRand: 900, startEnergy: 6,
-    baseSpeed: 1.7, steerLerp: 0.25, jitter: 0.6,
+    lifeSpread: 0.2, startEnergy: 6, carryMinLife: 900,   // carried elites get at least this many frames of life   // each bug's lifespan = 寿命 attribute × (1 ± lifeSpread)
+    steerLerp: 0.25, jitter: 0.6,
     formBase: 14, formPerSqrt: 7, formSpin: 0.004,
     followDist: 30, followMax: 1,
     chargeRange: 100, chargeRing: 2, chargeDepth: 12, siegeFill: 1.2, chargeFollowDist: 25, chargeFollowMax: 1.6,
@@ -13,20 +13,17 @@ export const SIM = {
   },
   genes: {
     startSpread: 0.04, mutation: 0.06, rescueMutation: 0.05,
-    splitEnergy: 12, splitMin: 6, matureAge: 250, hungerBurn: 3, baseCost: 0.004, upkeep: 0.016,
-    fecundSplitCut: 0.45, fecundLifeCut: 0.2,
-    lifeGeneMul: 2.0,          // lifespan × (1 + 长寿 × this)
-    lifeSplitAdd: 3,           // extra energy needed to split × 长寿 (the r/K trade-off)
+    matureAge: 250, hungerBurn: 3, baseCost: 0.004, upkeep: 0.016,   // splitting and lifespan: see attributes.js
   },
   hazards: {
-    cold: { drain: 0.07, freeze: 0.0006, sizeRelief: 0.3, heatPenalty: 0.8, furUpkeepFactor: 0.2 },
-    heat: { drain: 0.04, furPenalty: 0.8, heatUpkeepFactor: 0.3 },
+    cold: { drain: 0.07, freeze: 0.0006, furUpkeepFactor: 0.2 },   // × (1 − 抗寒)² and (1 − 抗寒)³
+    heat: { drain: 0.04, heatUpkeepFactor: 0.3 },                  // × (1 − 抗热)²
     ambush: { rate: 0.0008 },
-    crush: { rate: 0.0012, wingRelief: 0.7 },
+    crush: { rate: 0.0012, flyMul: 0.5 },   // × (1 − 护甲)², × flyMul for flyers
   },
   terrain: {
-    waterDrain: 0.03, waterDrown: 0.0015, waterSlow: 0.5, swimWaterBonus: 0.4, swimLandSlow: 0.2,
-    lavaHeat: 0.06, lavaBurn: 0.008, wingRelief: 0.85, wingSpeed: 0.5,
+    waterDrain: 0.03, waterDrown: 0.0015, waterSlow: 0.5, swimWaterBonus: 0.4,   // flyers ignore all terrain
+    lavaHeat: 0.06, lavaBurn: 0.008,
     tries: 60,               // placement attempts per patch
   },
   food: {
@@ -48,13 +45,11 @@ export const SIM = {
     senseR: 150, waspSenseR: 120, hazardSenseR: 90,
     energyNorm: 10, queenNorm: 100,
     bossPush: 1.5, waspPush: 2.5, hazardPush: 2.0,
-    sprintBase: 0.6, sprintSpdMul: 1.4, sprintCost: 0.005,
+    sprintMul: 0.5, sprintCost: 0.005,   // sprint adds brain output × 移速 × sprintMul
     behaviorR: 70, hazardMin: 0.25, memorySize: 40, inheritP: 0.01,
   },
   queen: {
-    baseSpeed: 1.3, spdSpeed: 1.8, wingSpeed: 0.6,
-    baseHp: 100, sizeHp: 150,
-    biteBase: 0.05, biteJaw: 0.6, biteSizeBase: 0.6, armorPerShell: 0.7,
+    speedMul: 0.95, biteMul: 6,   // queen = the swarm's average attributes: speed × speedMul, bite × biteMul; HP = 虫王血量
     regenSafe: 0.3, regenElse: 0.04,
     coldDmg: 0.015, heatDmg: 0.015, waterDmg: 0.05, lavaDmg: 0.3,
     ambushRate: 0.002, ambushDmg: 5, crushRate: 0.002, crushDmg: 5,

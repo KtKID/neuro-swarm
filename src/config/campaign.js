@@ -17,17 +17,17 @@ export const CAMPAIGN = {
 };
 
 export const UNLOCKS = {
-  beetle: { name: '甲虫之心', desc: '分裂所需能量 −1', mods: [['genes.splitEnergy', 'add', -1]] },
+  beetle: { name: '甲虫之心', desc: '分裂所需能量 −1', mods: [['attrs.split.base', 'add', -1]] },
   frost:  { name: '霜之心', desc: '寒冷消耗 −40%，厚毛维持消耗减半', mods: [['hazards.cold.drain', 'mul', 0.6], ['traits.fur.upkeep', 'mul', 0.5]] },
   frog:   { name: '蛙之毒', desc: '虫群咬巨兽伤害 +30%', mods: [['bosses.biteDmgMul', 'mul', 1.3]] },
   golem:  { name: '岩之心', desc: '甲壳维持消耗减半，落石 −40%', mods: [['traits.shell.upkeep', 'mul', 0.5], ['hazards.crush.rate', 'mul', 0.6]] },
-  lizard: { name: '熔核', desc: '耐热维持消耗减半，岩浆灼烧 −40%', mods: [['traits.heat.upkeep', 'mul', 0.5], ['terrain.lavaBurn', 'mul', 0.6]] },
-  pike:   { name: '潮汐', desc: '水性维持消耗减半，水中更快', mods: [['traits.swim.upkeep', 'mul', 0.5], ['terrain.waterSlow', 'add', 0.15]] },
+  lizard: { name: '熔核', desc: '散热鳍维持消耗减半，岩浆灼烧 −40%', mods: [['traits.heat.upkeep', 'mul', 0.5], ['terrain.lavaBurn', 'mul', 0.6]] },
+  pike:   { name: '潮汐', desc: '划水足维持消耗减半，水中更快', mods: [['traits.swim.upkeep', 'mul', 0.5], ['terrain.waterSlow', 'add', 0.15]] },
 };
 
 export const UPGRADES = [
-  { id: 'queenHp',   name: '虫王厚甲', desc: '虫王血量上限 +30%',        mods: [['queen.baseHp', 'mul', 1.3], ['queen.sizeHp', 'mul', 1.3]] },
-  { id: 'queenSpd',  name: '虫王疾行', desc: '虫王移速 +15%',            mods: [['queen.baseSpeed', 'mul', 1.15]] },
+  { id: 'queenHp',   name: '虫王厚甲', desc: '虫王血量上限 +30%',        mods: [['attrs.queenHp.base', 'mul', 1.3], ['attrs.queenHp.from.size', 'mul', 1.3]] },
+  { id: 'queenSpd',  name: '虫王疾行', desc: '虫王移速 +15%',            mods: [['queen.speedMul', 'mul', 1.15]] },
   { id: 'regen',     name: '回春',     desc: '虫王回血 +50%',            mods: [['queen.regenSafe', 'mul', 1.5], ['queen.regenElse', 'mul', 1.5]] },
   { id: 'eliteLife', name: '精英长寿', desc: '精英寿命加成 +50%',        mods: [['elites.lifeBonus', 'mul', 1.5], ['elites.lifePerDeed', 'mul', 1.5]] },
   { id: 'eliteCarry',name: '精英卫队', desc: '带入下一层的精英 +10',     mods: [['elites.carryMax', 'add', 10]] },

@@ -23,21 +23,21 @@ export function terrainAt(S, x, y) {
   return null;
 }
 
-// 0 = harmless to this genome, 1 = deadly. Wings carry a bug over any patch.
-export function vulnerability(S, type, g) {
-  const fly = 1 - g.wing * S.cfg.terrain.wingRelief;
-  if (type === 'water') return (1 - g.swim) * fly;
-  if (type === 'lava') return (1 - g.heat) * fly;
+// 0 = harmless to this bug, 1 = deadly. `at` = its attributes. Flyers ignore terrain.
+export function vulnerability(S, type, at) {
+  if (at.fly) return 0;
+  if (type === 'water') return 1 - at.swim;
+  if (type === 'lava') return 1 - at.hot;
   return 0;
 }
 
 // Nearest patch edge within range, weighted by how much this genome should fear it.
-export function senseHazard(S, x, y, g, range) {
+export function senseHazard(S, x, y, at, range) {
   let best = null, bestV = 0;
   for (const p of S.terrain) {
     const d = Math.hypot(x - p.x, y - p.y) - p.r;          // negative inside the patch
     if (d > range) continue;
-    const v = (1 - Math.max(0, d) / range) * vulnerability(S, p.type, g);
+    const v = (1 - Math.max(0, d) / range) * vulnerability(S, p.type, at);
     if (v > bestV) { bestV = v; best = p; }
   }
   return [best, bestV];

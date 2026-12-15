@@ -35,6 +35,10 @@ wait().then(({ S, M, D, R }) => {
   if (h.get('state') === 'reward') S.camp.onLordKilled(S.lord);
   if (h.get('state') === 'choose') { S.camp.onLordKilled(S.lord); S.camp.pickUpgrade(S.camp.offers.upgrades[0].id); }
   if (h.get('state') === 'dead') S.camp.onQueenDeath();
+  if (h.get('tip')) {   // show one panel tooltip, e.g. tip=attr:bite or tip=trait:jaw
+    const { H } = window.__swarm, tip = document.getElementById('tip'), el = document.querySelector(`[data-tip="${h.get('tip')}"]`);
+    setTimeout(() => { tip.innerHTML = H.tipFor(h.get('tip')); tip.hidden = false; const r = el.getBoundingClientRect(); tip.style.left = (r.left - 310) + 'px'; tip.style.top = r.top + 'px'; }, 200);
+  }
   if (h.get('info')) { M.info = true; M.update(true); }
   if (h.get('tab')) { D.setOpen(true); D.setTab(h.get('tab')); }
   const m = S.mons.find(x => !x.lord && !x.dead);

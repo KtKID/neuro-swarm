@@ -5,6 +5,7 @@ import { dist, rnd, pick } from './util.js';
 import { buildTerrain, terrainAt } from './terrain.js';
 import { createFood } from './food.js';
 import { queenStats, moveQueen, stepQueen } from './queen.js';
+import { attrsOf } from './attrs.js';
 import { newBug, mutantOf, stepBugs, cullAndRescue, canEngage } from './bugs.js';
 import { spawnWasps, stepWasps } from './wasps.js';
 import { spawnBosses, stepBosses, isWarn } from './bosses.js';
@@ -14,7 +15,9 @@ import { createCampaign } from './campaign.js';
 export function createSim(baseCfg = cloneCfg(DEFAULTS)) {
   const S = { baseCfg, cfg: cloneCfg(baseCfg), memory: [] };
   S.isWarn = m => isWarn(S.cfg, m);
-  S.queenStats = () => queenStats(S.cfg, S.avg);
+  S.queenStats = () => queenStats(S.cfg, S.avgAt);
+  // attributes depend on config (upgrades, debug edits) and zone: recompute everyone's now and then
+  S.refreshAttrs = () => { const z = S.level.zone; for (const b of S.bugs) b.at = attrsOf(S.cfg, b.g, z); S.avgAt = attrsOf(S.cfg, S.avg, z); };
   S.moveQueen = (ix, iy) => moveQueen(S, ix, iy);
   S.terrainAt = (x, y) => terrainAt(S, x, y);
   installMetrics(S);
@@ -39,12 +42,12 @@ export function createSim(baseCfg = cloneCfg(DEFAULTS)) {
     const SW = C.swarm, at = () => [S.level.start.x + (rnd() - 0.5) * SW.startSpread, (rnd() - 0.5) * SW.startSpread];
     for (const c of carry) {
       const [x, y] = at(), b = newBug(S, x, y, c.g, c.gen, SW.startEnergy, c.w);
-      Object.assign(b, { deeds: c.deeds, elite: c.elite, baseLife: c.baseLife, life: Math.max(SW.lifeMin / 2, c.lifeLeft) });
+      Object.assign(b, { deeds: c.deeds, elite: c.elite, baseLife: c.baseLife, life: Math.max(SW.carryMinLife, c.lifeLeft) });
       S.bugs.push(b);
     }
     for (let i = 0; i < C.elites.newborns; i++) { const [x, y] = at(); S.bugs.push(mutantOf(S, carry.length ? pick(carry) : null, x, y, carry.length ? C.genes.mutation : C.genes.startSpread)); }
-    S.avg = average(S);
-    S.queen.maxHp = S.queen.hp = queenStats(C, S.avg).maxHp;
+    S.avg = average(S); S.refreshAttrs();
+    S.queen.maxHp = S.queen.hp = queenStats(C, S.avgAt).maxHp;
   };
 
   // tx, ty: optional queen teleport, used by headless tests
@@ -57,7 +60,7 @@ export function createSim(baseCfg = cloneCfg(DEFAULTS)) {
     S.F.tick();
     S.F.buildGrid();
     const q = S.queen, SW = S.cfg.swarm;
-    S.qSpeed = queenStats(S.cfg, S.avg).speed;
+    S.qSpeed = queenStats(S.cfg, S.avgAt).speed;
     S.chargeTarget = null;
     for (const m of S.mons) if (m.dead === 0 && dist(m.x, m.y, q.x, q.y) < m.r + SW.chargeRange && (!S.chargeTarget || dist(m.x, m.y, q.x, q.y) < dist(S.chargeTarget.x, S.chargeTarget.y, q.x, q.y))) S.chargeTarget = m;
     S.charge = !!S.chargeTarget;

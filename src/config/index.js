@@ -1,6 +1,7 @@
 // One config object per run. Upgrades and unlocks modify the run's copy, never DEFAULTS.
 import { SIM } from './sim.js';
 import { TRAITS, TRAIT_KEYS } from './traits.js';
+import { ATTRS, ATTR_KEYS, FLIGHT, UPKEEP } from './attributes.js';
 import { ZONES } from './zones.js';
 import { BOSS_KINDS, BOSSES } from './bosses.js';
 import { CAMPAIGN, UNLOCKS, UPGRADES } from './campaign.js';
@@ -8,6 +9,9 @@ import { CAMPAIGN, UNLOCKS, UPGRADES } from './campaign.js';
 export const DEFAULTS = {
   ...SIM,
   traits: TRAITS,
+  attrs: ATTRS,
+  flight: FLIGHT,
+  upkeepInfo: UPKEEP,
   zones: ZONES,
   bossKinds: BOSS_KINDS,
   bosses: BOSSES,
@@ -16,7 +20,7 @@ export const DEFAULTS = {
   upgrades: UPGRADES,
 };
 
-export { TRAIT_KEYS };
+export { TRAIT_KEYS, ATTR_KEYS };
 export const cloneCfg = c => JSON.parse(JSON.stringify(c));
 
 // Apply a list of [path, 'mul' | 'add', value] mods to a config.
