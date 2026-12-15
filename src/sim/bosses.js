@@ -45,14 +45,18 @@ export const isWarn = (C, m) => C.bossKinds[m.kind].attack === 'burst' && m.dead
 function move(S, m) {
   const C = S.cfg, K = C.bossKinds[m.kind], W = C.world, q = S.queen;
   if (K.move === 'static') return;
-  let ax = Math.cos(m.a), ay = Math.sin(m.a);
+  // pick a heading, then turn toward it at a limited rate (no snapping or spinning in place)
   const qd = dist(q.x, q.y, m.x, m.y);
-  if ((K.move === 'hunt' || K.move === 'water') && qd < K.huntR) { ax = (q.x - m.x) / qd; ay = (q.y - m.y) / qd; }
-  else m.a += (rnd() - 0.5) * C.bosses.wanderTurn;
-  const sp = (isWarn(C, m) ? C.bosses.windSlow : 1) * K.speed;
-  const nx = clamp(m.x + ax * sp, -W.halfW + m.r, W.halfW - m.r), ny = clamp(m.y + ay * sp, -W.halfH + m.r, W.halfH - m.r);
-  if (K.move === 'water') { const p = terrainAt(S, nx, ny); if (!p || p.type !== 'water') { m.a += Math.PI / 2; return; } }
-  if (nx !== m.x + ax * sp || ny !== m.y + ay * sp) m.a += Math.PI;
+  let want = m.a + (rnd() - 0.5) * C.bosses.wanderTurn;
+  if ((K.move === 'hunt' || K.move === 'water') && qd < K.huntR) want = Math.atan2(q.y - m.y, q.x - m.x);
+  if (m.blocked > 0) { m.blocked--; want = m.escape; }   // just hit an edge: head back the way it came for a while
+  let d = want - m.a; d = Math.atan2(Math.sin(d), Math.cos(d));
+  m.a += Math.max(-C.bosses.turnRate, Math.min(C.bosses.turnRate, d));
+  const sp = (isWarn(C, m) ? C.bosses.windSlow : 1) * K.speed, ax = Math.cos(m.a), ay = Math.sin(m.a);
+  const nx = m.x + ax * sp, ny = m.y + ay * sp;
+  const out = nx < -W.halfW + m.r || nx > W.halfW - m.r || ny < -W.halfH + m.r || ny > W.halfH - m.r;
+  const dry = K.move === 'water' && (() => { const p = terrainAt(S, nx, ny); return !p || p.type !== 'water'; })();
+  if (out || dry) { if (!m.blocked) { m.blocked = C.bosses.blockedFrames; m.escape = m.a + Math.PI; } return; }
   m.x = nx; m.y = ny;
 }
 

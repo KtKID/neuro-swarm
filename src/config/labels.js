@@ -34,7 +34,7 @@ export const KEY_LABELS = {
   minorsPerLevel: '每关小巨兽数', startR: '初始半径', baseR: '基础半径', rPerLvl: '半径/级', rMaxBonus: '半径成长上限', hpBase: '基础血量', hpPerLayer: '每层血量加成', hpPerLvl: '血量/级',
   firstCd: '首次攻击冷却', respawn: '复活（帧）', lvlMul: '等级系数', biteDmgBase: '咬伤基础', biteDmgJaw: '咬伤 × 大颚', biteDmgMul: '咬伤倍率',
   biteEnergyBase: '咬巨兽回能', biteEnergyJaw: '回能 × 大颚', dropBase: '掉落基础', dropPerLvl: '掉落/级', dropSpread: '掉落散布',
-  warnFrames: '蓄力帧数', attackReach: '攻击范围', hitFrac: '命中比例', minWarned: '躲开率最少样本', queenHurtFrames: '虫王受击闪烁', wanderTurn: '游荡转向', windSlow: '蓄力时减速', minorArea: '小巨兽出生范围', waterJitter: '水中出生散布',
+  warnFrames: '蓄力帧数', attackReach: '攻击范围', hitFrac: '命中比例', minWarned: '躲开率最少样本', queenHurtFrames: '虫王受击闪烁', wanderTurn: '游荡转向', turnRate: '每帧最大转向（弧度）', blockedFrames: '撞边后掉头帧数', windSlow: '蓄力时减速', minorArea: '小巨兽出生范围', waterJitter: '水中出生散布',
   period: '攻击周期', queenDmg: '打虫王伤害', auraR: '寒气范围', auraKill: '寒气冻死概率', queenAura: '寒气伤虫王', huntR: '追击距离',
   offersPerLayer: '每层可选区域数', upgradeChoices: '强化可选数', diffPerLayer: '每层难度增长', startX: '出生点位置', lordX: '领主位置', startClear: '出生点净空',
 };

@@ -19,7 +19,7 @@ export const BOSSES = {
   biteEnergyBase: 0.01, biteEnergyJaw: 0.03,
   dropBase: 30, dropPerLvl: 10, dropSpread: 1.8,
   warnFrames: 30, attackReach: 50, hitFrac: 0.25, minWarned: 3, queenHurtFrames: 12,
-  wanderTurn: 0.2, windSlow: 0.2,
+  wanderTurn: 0.2, turnRate: 0.06, blockedFrames: 40, windSlow: 0.2,
   minorArea: [-0.2, 0.9, 0.85],   // minors spawn in x ∈ [a, b] × halfW, |y| < c × halfH
   waterJitter: 30,
   lord: { prefix: '领主·', hpMul: 6, rMul: 1.8, dmgMul: 1.4, periodMul: 0.85, reachMul: 1.3, dropMul: 3, lvl: 2 },
