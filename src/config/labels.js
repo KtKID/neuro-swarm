@@ -11,7 +11,7 @@ export const KEY_LABELS = {
   halfW: '半宽', halfH: '半高', cap: '数量上限', rescueMin: '保底数量', rescueSpread: '保底散布', startSpread: '开局散布',
   lifeMin: '寿命下限（帧）', lifeRand: '寿命随机加成', startEnergy: '初始能量', baseSpeed: '基础速度', steerLerp: '转向平滑', jitter: '随机抖动',
   formBase: '队形基础半径', formPerSqrt: '队形 × √数量', formSpin: '队形旋转', followDist: '跟随拉力距离', followMax: '跟随拉力上限',
-  chargeRing: '围攻时贴着巨兽边缘的距离', chargeDepth: '围攻圈厚度', siegeFill: '围攻人数（× 边缘能容纳的数量）', chargeRange: '冲锋判定距离', chargeFollowDist: '冲锋拉力距离', chargeFollowMax: '冲锋拉力上限', keepUp: '巡航速度 ≥ 虫王速度 ×', strayBoost: '掉队追赶倍率', strayExtra: '掉队距离', strayPull: '掉队回追拉力', straySpeed: '掉队回追速度',
+  chargeRing: '围攻时贴着巨兽边缘的距离', chargeDepth: '围攻圈厚度', siegeFill: '围攻人数（× 边缘能容纳的数量）', windupPull: '巨兽蓄力时围攻拉力倍率', chargeRange: '冲锋判定距离', chargeFollowDist: '冲锋拉力距离', chargeFollowMax: '冲锋拉力上限', keepUp: '巡航速度 ≥ 虫王速度 ×', strayBoost: '掉队追赶倍率', strayExtra: '掉队距离', strayPull: '掉队回追拉力', straySpeed: '掉队回追速度',
   foodSense: '觅食范围', foodPull: '觅食拉力', eatDist: '吃到距离',
   mutation: '变异幅度', rescueMutation: '保底变异', matureAge: '成年才能分裂（帧）', hungerBurn: '饿着时寿命流逝倍速', splitEnergy: '分裂所需能量', splitMin: '分裂能量下限', baseCost: '基础消耗/帧', upkeep: '维持消耗 × 特征',
   fecundSplitCut: '繁殖降低分裂能量', fecundLifeCut: '繁殖缩短寿命', lifeGeneMul: '寿命 × (1 + 长寿 × 此值)', lifeSplitAdd: '长寿增加分裂能量',

@@ -82,6 +82,8 @@ export function stepBugs(S) {
     const gx = cx + Math.cos(b.oa) * slot - b.x, gy = cy + Math.sin(b.oa) * slot - b.y;
     const gl = Math.hypot(gx, gy) || 1;
     let w = ct ? Math.min(SW.chargeFollowMax, gl / SW.chargeFollowDist) : Math.min(SW.followMax, gl / SW.followDist);
+    // while the besieged monster winds up, the attack order pauses: whether to flee or keep biting is the brain's call
+    if (ct && S.isWarn(ct)) w *= SW.windupPull;
     const stray = dist(cx, cy, b.x, b.y) > (ct ? ct.r + SW.chargeRing + SW.chargeDepth : R) + SW.strayExtra;
     // cruise at the bug's own 移速, but never slower than the queen (so nobody is lost just because she got faster)
     const at = b.at;

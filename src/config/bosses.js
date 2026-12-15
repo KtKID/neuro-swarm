@@ -21,7 +21,7 @@ export const BOSSES = {
   biteReach: 16, biteSpacing: 6, biteDmgMul: 1,   // a bug's bite = its 攻击 attribute × biteDmgMul
   biteEnergy: 0.5,   // energy a bug gains per point of damage it bites
   dropBase: 30, dropPerLvl: 10, dropSpread: 1.8,
-  warnFrames: 30, attackReach: 50, hitFrac: 0.25, minWarned: 3, queenHurtFrames: 12,
+  warnFrames: 40, attackReach: 50, hitFrac: 0.25, minWarned: 3, queenHurtFrames: 12,
   wanderTurn: 0.2, turnRate: 0.06, blockedFrames: 40, windSlow: 0.2,
   minorArea: [-0.2, 0.9, 0.85],   // minors spawn in x ∈ [a, b] × halfW, |y| < c × halfH
   waterJitter: 30,

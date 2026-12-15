@@ -7,7 +7,7 @@ export const SIM = {
     steerLerp: 0.25, jitter: 0.6,
     formBase: 14, formPerSqrt: 7, formSpin: 0.004,
     followDist: 30, followMax: 1,
-    chargeRange: 100, chargeRing: 2, chargeDepth: 12, siegeFill: 1.2, chargeFollowDist: 25, chargeFollowMax: 1.6,
+    chargeRange: 100, chargeRing: 2, chargeDepth: 12, siegeFill: 1.2, windupPull: 0.6, chargeFollowDist: 25, chargeFollowMax: 1.6,
     strayExtra: 110, strayPull: 2.5, straySpeed: 2.6, keepUp: 1.15, strayBoost: 1.3,
     foodSense: 55, foodPull: 1.2, eatDist: 5,
   },
